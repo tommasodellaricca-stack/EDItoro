@@ -1,0 +1,2718 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Studio Auto-Montatore AI v2.0 — Editor Video Universale</title>
+  <!-- Font Google sicuri per anteprima e rendering su Canvas -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&family=Montserrat:wght@700;800;900&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =====================================================================
+       VARIABILI DI DESIGN (puoi modificarle qui per cambiare i colori!)
+       ===================================================================== */
+    :root {
+      --bg-app: #0B0F19;
+      --bg-panel: #131B2E;
+      --bg-card: #182238;
+      --bg-elev: #1F2C47;
+      --border: #243049;
+      --border-hi: #38496B;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --amber: #F59E0B;
+      --amber-hi: #FBBF24;
+      --emerald: #10B981;
+      --emerald-hi: #34D399;
+      --coral: #EF4444;
+      --blue: #38BDF8;
+      --purple: #A78BFA;
+      --radius: 12px;
+      --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg-app);
+      color: var(--text);
+      font-family: var(--font-ui);
+      min-height: 100vh;
+      line-height: 1.45;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Nasconde gli input file reali in modo compatibile con Safari/Chrome/iframe */
+    .sr-file {
+      position: absolute;
+      width: 1px; height: 1px;
+      padding: 0; margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0; opacity: 0;
+    }
+
+    /* =====================================================================
+       HEADER STICKY
+       ===================================================================== */
+    header {
+      background: rgba(19, 27, 46, 0.96);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 60;
+    }
+
+    .header-inner {
+      max-width: 1580px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 40px; height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--amber), #EA580C);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand h1 { font-size: 1rem; font-weight: 900; letter-spacing: -0.02em; }
+    .brand h1 span { color: var(--amber); font-weight: 800; font-size: 0.78rem; margin-left: 4px; }
+
+    .status-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+    .pill {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hi);
+      color: var(--muted);
+    }
+    .pill.ok {
+      border-color: var(--emerald);
+      color: var(--emerald);
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+
+    .ratio-switch {
+      display: inline-flex;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hi);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .ratio-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 5px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .ratio-btn.active { background: var(--amber); color: #0B0F19; }
+
+    /* =====================================================================
+       PULSANTI & CONTROLLI FORM
+       ===================================================================== */
+    .btn {
+      background: var(--bg-elev);
+      border: 1.5px solid var(--border-hi);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-family: var(--font-ui);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: all 0.15s ease;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) { background: #293A5B; border-color: var(--text); }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-amber { background: var(--amber); border-color: var(--amber); color: #0B0F19; }
+    .btn-amber:hover:not(:disabled) { background: var(--amber-hi); border-color: var(--amber-hi); }
+
+    .btn-emerald { background: var(--emerald); border-color: var(--emerald); color: #0B0F19; }
+    .btn-emerald:hover:not(:disabled) { background: var(--emerald-hi); border-color: var(--emerald-hi); }
+
+    .btn-coral { background: rgba(239, 68, 68, 0.15); border-color: var(--coral); color: #FCA5A5; }
+    .btn-coral:hover:not(:disabled) { background: var(--coral); color: #fff; }
+
+    .btn-blue { background: rgba(56, 189, 248, 0.16); border-color: var(--blue); color: #BAE6FD; }
+    .btn-blue:hover:not(:disabled) { background: var(--blue); color: #0B0F19; }
+
+    .btn-purple { background: rgba(167, 139, 250, 0.18); border-color: var(--purple); color: #DDD6FE; }
+    .btn-purple:hover:not(:disabled) { background: var(--purple); color: #0B0F19; }
+
+    .btn-sm { padding: 5px 9px; font-size: 0.75rem; border-radius: 7px; }
+    .btn-xs { padding: 3px 7px; font-size: 0.71rem; border-radius: 6px; }
+    .btn-lg { padding: 10px 15px; font-size: 0.9rem; }
+
+    input[type="text"], input[type="number"], input[type="password"], select, textarea {
+      background: #0C1220;
+      border: 1.5px solid var(--border-hi);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-family: var(--font-ui);
+      font-size: 0.82rem;
+      outline: none;
+      width: 100%;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--amber); }
+    textarea { resize: vertical; min-height: 70px; }
+    input[type="range"] { accent-color: var(--amber); cursor: pointer; }
+    input[type="color"] {
+      width: 38px; height: 32px;
+      border: 1.5px solid var(--border-hi);
+      border-radius: 7px;
+      background: transparent;
+      cursor: pointer;
+      padding: 2px;
+    }
+
+    /* =====================================================================
+       LAYOUT PRINCIPALE A 2 COLONNE
+       ===================================================================== */
+    .workspace {
+      max-width: 1580px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 14px 16px 10px;
+      display: grid;
+      grid-template-columns: 1.18fr 0.92fr;
+      gap: 16px;
+      align-items: start;
+      flex: 1;
+    }
+    @media (max-width: 1120px) { .workspace { grid-template-columns: 1fr; } }
+
+    .left-col {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .tabs-bar {
+      display: flex;
+      background: #0E1525;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    .tab-btn {
+      flex: 1;
+      min-width: 105px;
+      background: transparent;
+      border: none;
+      border-bottom: 2.5px solid transparent;
+      color: var(--muted);
+      padding: 11px 8px;
+      font-family: var(--font-ui);
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+    .tab-btn.active {
+      color: var(--amber);
+      border-bottom-color: var(--amber);
+      background: rgba(245, 158, 11, 0.08);
+    }
+
+    .tab-pane {
+      display: none;
+      padding: 14px;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 64vh;
+      overflow-y: auto;
+    }
+    .tab-pane.active { display: flex; }
+
+    .box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .box-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .box-title { font-size: 0.9rem; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+    .muted-sm { font-size: 0.76rem; color: var(--muted); }
+    .row-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    @media (max-width: 640px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+    .toggle-chk {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.79rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .toggle-chk input { accent-color: var(--emerald); width: 15px; height: 15px; cursor: pointer; }
+
+    /* Liste Clip */
+    .clip-list { display: flex; flex-direction: column; gap: 8px; }
+    .clip-item {
+      background: #0F1627;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .clip-top { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+    .clip-thumb {
+      width: 78px; height: 46px;
+      border-radius: 6px;
+      background: #090D16;
+      border: 1px solid var(--border-hi);
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.7rem; color: var(--muted);
+    }
+    .clip-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .clip-meta { flex: 1; min-width: 0; }
+    .clip-meta input[type="text"] {
+      padding: 3px 6px; font-size: 0.8rem; font-weight: 700;
+      background: transparent; border-color: transparent;
+    }
+    .clip-meta input[type="text"]:hover,
+    .clip-meta input[type="text"]:focus { background: #0C1220; border-color: var(--border-hi); }
+    .clip-sub {
+      font-family: var(--font-mono);
+      font-size: 0.7rem; color: var(--muted);
+      display: flex; flex-wrap: wrap; gap: 7px; padding-left: 6px;
+    }
+    .clip-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .clip-controls select, .clip-controls input[type="number"] { width: auto; padding: 4px 6px; font-size: 0.73rem; }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border-hi);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+      background: rgba(12, 18, 32, 0.55);
+      transition: all 0.15s ease;
+    }
+    .dropzone.dragover { border-color: var(--amber); background: rgba(245, 158, 11, 0.1); }
+
+    /* =====================================================================
+       COLONNA DESTRA: PLAYER LIVE & ESPORTAZIONE
+       ===================================================================== */
+    .right-col {
+      position: sticky;
+      top: 72px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .player-card {
+      background: #060911;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: 0 18px 42px rgba(0,0,0,0.55);
+    }
+
+    .canvas-stage {
+      width: 100%;
+      background: #04060C;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-height: 46vh;
+      position: relative;
+      overflow: hidden;
+    }
+    #previewCanvas {
+      max-width: 100%;
+      max-height: 46vh;
+      width: auto; height: auto;
+      display: block;
+      background: #0B0F19;
+    }
+
+    .scene-badge {
+      position: absolute;
+      top: 10px; left: 10px;
+      background: rgba(11, 15, 25, 0.84);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border-hi);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 7px;
+      pointer-events: none;
+    }
+
+    .transport {
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+      padding: 11px 13px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .timecode { font-family: var(--font-mono); font-size: 0.9rem; font-weight: 800; color: var(--amber); }
+
+    .export-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .prog-wrap { display: none; flex-direction: column; gap: 6px; }
+    .prog-wrap.show { display: flex; }
+    .prog-bar { width: 100%; height: 10px; background: var(--bg-elev); border-radius: 999px; overflow: hidden; }
+    .prog-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--amber), var(--emerald)); transition: width 0.1s linear; }
+    #export-video-preview {
+      width: 100%;
+      max-height: 180px;
+      border-radius: 8px;
+      background: #000;
+      display: none;
+      margin-top: 4px;
+    }
+
+    /* =====================================================================
+       TIMELINE INTERATTIVA INFERIORE
+       ===================================================================== */
+    .timeline-dock {
+      max-width: 1580px;
+      width: calc(100% - 32px);
+      margin: 0 auto 18px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px 13px;
+    }
+    .tl-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+      font-size: 0.78rem;
+    }
+    .tl-tracks {
+      position: relative;
+      background: #080C16;
+      border: 1px solid var(--border-hi);
+      border-radius: 9px;
+      overflow: hidden;
+      cursor: pointer;
+      user-select: none;
+    }
+    .tl-wave { height: 52px; border-bottom: 1px solid var(--border); position: relative; }
+    #waveCanvas { width: 100%; height: 100%; display: block; }
+    .tl-visuals { height: 42px; position: relative; background: #0B1220; }
+    .tl-block {
+      position: absolute;
+      top: 4px; bottom: 4px;
+      border-radius: 6px;
+      padding: 0 7px;
+      display: flex; align-items: center;
+      font-size: 0.7rem; font-weight: 800; color: #0B0F19;
+      overflow: hidden; white-space: nowrap;
+      border: 1.5px solid rgba(11, 15, 25, 0.7);
+    }
+    .tl-block.t-image { background: var(--amber); }
+    .tl-block.t-video { background: var(--blue); }
+    .tl-block.t-chart { background: var(--emerald); }
+    .tl-block.t-card  { background: var(--purple); }
+    .tl-block.t-outro { background: var(--coral); color: #fff; }
+    .tl-sfx-dot {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 17px; height: 17px;
+      border-radius: 50%;
+      background: #0B0F19;
+      border: 1.5px solid var(--amber);
+      color: var(--amber);
+      font-size: 9px;
+      display: flex; align-items: center; justify-content: center;
+      z-index: 4; pointer-events: none;
+    }
+    .tl-playhead {
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 2.5px;
+      background: var(--coral);
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.95);
+      left: 0%;
+      z-index: 10; pointer-events: none;
+    }
+
+    /* Subtitles rows */
+    .sub-row {
+      display: grid;
+      grid-template-columns: 60px 60px 1fr 28px;
+      gap: 6px;
+      align-items: center;
+    }
+    .sub-row input { padding: 4px 6px; font-size: 0.76rem; }
+
+    /* Modal API Settings & Toast */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 17, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 16px;
+    }
+    .modal-bg.show { display: flex; }
+    .modal-card {
+      background: var(--bg-panel);
+      border: 1.5px solid var(--border-hi);
+      border-radius: 14px;
+      padding: 18px;
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 20px; right: 20px;
+      background: #0F172A;
+      border: 1.5px solid var(--amber);
+      color: var(--text);
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.7);
+      z-index: 300;
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      max-width: 400px;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+
+  <!-- =====================================================================
+       HEADER PRINCIPALE
+       ===================================================================== -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">🎬</div>
+        <div>
+          <h1>Studio Auto-Montatore AI <span>v2.0</span></h1>
+          <div class="status-pills">
+            <span class="pill" id="stat-audio">Audio: 0 clip</span>
+            <span class="pill" id="stat-visual">Scene: 0</span>
+            <span class="pill" id="stat-dur">Durata: 00:00</span>
+            <span class="pill ok" id="stat-brand">Kit: Predefinito Dark</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="ratio-switch" title="Formato Canvas">
+          <button type="button" class="ratio-btn active" id="btn-ratio-169">16:9 YouTube</button>
+          <button type="button" class="ratio-btn" id="btn-ratio-916">9:16 Shorts</button>
+        </div>
+
+        <button type="button" class="btn btn-amber btn-sm" id="btn-load-demo">✨ Carica Demo Completa</button>
+        <button type="button" class="btn btn-purple btn-sm" id="btn-make-short">⚡ Crea Short 9:16 (60s)</button>
+        <button type="button" class="btn btn-sm" id="btn-open-api">⚙️ Impostazioni API</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       WORKSPACE PRINCIPALE A 2 COLONNE
+       ===================================================================== -->
+  <main class="workspace">
+
+    <!-- COLONNA SINISTRA: 6 TAB MODULARI -->
+    <section class="left-col">
+      <nav class="tabs-bar" aria-label="Moduli dello Studio">
+        <button type="button" class="tab-btn active" data-tab="audio">🎙️ Audio &amp; TTS</button>
+        <button type="button" class="tab-btn" data-tab="media">🖼️ Media &amp; Grafici</button>
+        <button type="button" class="tab-btn" data-tab="director">🧠 Regista AI</button>
+        <button type="button" class="tab-btn" data-tab="sfx">🔊 SFX</button>
+        <button type="button" class="tab-btn" data-tab="subs">💬 Sottotitoli</button>
+        <button type="button" class="tab-btn" data-tab="brand">🎨 Brand Kit</button>
+      </nav>
+
+      <!-- 1. TAB AUDIO & TTS -->
+      <div class="tab-pane active" id="pane-audio">
+        <div class="box">
+          <div class="box-head">
+            <span class="box-title">🎙️ Clip Audio (Illimitati)</span>
+            <label for="input-audio-files" class="btn btn-amber btn-sm">📂 Carica Audio (WAV, MP3, M4A, OGG)</label>
+            <input type="file" id="input-audio-files" class="sr-file" accept="audio/*" multiple />
+          </div>
+          <div class="row-wrap" style="padding-top:4px; border-top:1px solid var(--border);">
+            <button type="button" class="btn btn-blue btn-sm" id="btn-cut-silences">✂️ Taglia Silenzi Automatico</button>
+            <button type="button" class="btn btn-sm" id="btn-normalize-audio">🔊 Normalizza Volume</button>
+            <label class="toggle-chk">
+              <input type="checkbox" id="chk-studio-fx" checked />
+              🎙️ Filtro Voce Studio/Podcast
+            </label>
+          </div>
+          <div class="row-wrap muted-sm">
+            <span>Silenzio min:</span>
+            <input type="range" id="silence-sec" min="0.25" max="1.2" step="0.05" value="0.45" style="width:90px;" />
+            <span id="silence-sec-lbl" style="font-family:var(--font-mono);">0.45s</span>
+            <span style="margin-left:8px;">Soglia:</span>
+            <input type="range" id="silence-db" min="-50" max="-22" step="1" value="-38" style="width:85px;" />
+            <span id="silence-db-lbl" style="font-family:var(--font-mono);">-38 dB</span>
+          </div>
+          <div class="clip-list" id="audio-list">
+            <p class="muted-sm">Nessun file audio. Carica i tuoi file, genera una voce AI qui sotto o clicca <strong>✨ Carica Demo Completa</strong>.</p>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">
+            <span class="box-title">🗣️ Testo → Audio AI (Gemini TTS)</span>
+            <label class="toggle-chk"><input type="checkbox" id="chk-tts-to-sub" checked /> Popola sottotitoli</label>
+          </div>
+          <textarea id="tts-text" placeholder="Incolla qui una frase o uno script da trasformare in voce italiana naturale..."></textarea>
+          <div class="grid-2">
+            <div>
+              <label class="muted-sm" for="tts-voice">Voce / Stile Narratore</label>
+              <select id="tts-voice">
+                <option value="Charon|narratore documentario autorevole">Charon — Narratore Documentario</option>
+                <option value="Puck|energico e brillante stile YouTube">Puck — Energico YouTube</option>
+                <option value="Orus|calmo, chiaro e professionale">Orus — Calmo &amp; Professionale</option>
+                <option value="Kore|voce femminile nitida ed espressiva">Kore — Femminile Chiara</option>
+                <option value="Zephyr|giovane, vivace e coinvolgente">Zephyr — Vivace &amp; Giovane</option>
+              </select>
+            </div>
+            <div style="display:flex; align-items:flex-end; gap:8px;">
+              <button type="button" class="btn btn-emerald" id="btn-gen-tts" style="width:100%;">✨ Genera Clip Audio AI</button>
+            </div>
+          </div>
+          <span class="muted-sm" id="tts-status"></span>
+        </div>
+
+        <div class="box">
+          <div class="box-head">
+            <span class="box-title">🎵 Musica di Sottofondo (BGM)</span>
+            <div class="row-wrap">
+              <label for="input-bgm-file" class="btn btn-sm">📂 Carica Musica</label>
+              <input type="file" id="input-bgm-file" class="sr-file" accept="audio/*" />
+              <button type="button" class="btn btn-coral btn-sm" id="btn-rem-bgm" style="display:none;">✕</button>
+            </div>
+          </div>
+          <p class="muted-sm" id="bgm-status">Nessuna musica caricata (loop automatico su tutto il video).</p>
+          <div class="row-wrap">
+            <span class="muted-sm">Volume:</span>
+            <input type="range" id="bgm-vol" min="0" max="40" value="12" style="width:110px;" />
+            <span id="bgm-vol-lbl" style="font-family:var(--font-mono); font-size:0.78rem;">12%</span>
+            <label class="toggle-chk" style="margin-left:8px;">
+              <input type="checkbox" id="chk-ducking" checked />
+              Auto-Ducking quando parla la voce
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. TAB MEDIA VISIVI, GRAFICI & GENERATORE IMMAGINI AI -->
+      <div class="tab-pane" id="pane-media">
+        <!-- Upload Illimitato con Drag & Drop -->
+        <div class="dropzone" id="visual-dropzone">
+          <p style="font-weight:800; font-size:0.88rem; margin-bottom:6px;">Trascina qui immagini e video brevi (illimitati)</p>
+          <label for="input-visual-files" class="btn btn-amber btn-sm">📂 Scegli Immagini / Video</label>
+          <input type="file" id="input-visual-files" class="sr-file" accept="image/*,video/*" multiple />
+        </div>
+
+        <!-- Generatore Immagine AI -->
+        <div class="box" style="border-color: var(--purple);">
+          <div class="box-head">
+            <span class="box-title">🎨 Genera Immagine AI per questa frase</span>
+          </div>
+          <input type="text" id="ai-img-prompt" placeholder="Es. Mario il pizzaiolo sorridente davanti al forno a legna..." />
+          <div class="grid-2">
+            <div>
+              <label class="muted-sm" for="ai-img-style">Bibbia di Stile</label>
+              <select id="ai-img-style">
+                <option value="2D expressive cartoon YouTube explainer illustration, clean bold black ink outlines, vivid warm colors, high emotional expression, 16:9 widescreen, no text">Fumetto 2D espressivo YouTube</option>
+                <option value="Editorial dark minimal vector flat illustration, midnight navy background #0B0F19, amber and emerald accents, crisp geometric shapes, Kurzgesagt style, no text">Editorial Dark Minimal</option>
+                <option value="Photorealistic cinematic editorial photography, dramatic lighting, sharp focus, shallow depth of field, 16:9 widescreen, no text">Fotorealistico Cinematografico</option>
+              </select>
+            </div>
+            <div style="display:flex; align-items:flex-end;">
+              <button type="button" class="btn btn-purple" id="btn-gen-image" style="width:100%;">✨ Genera Immagine AI</button>
+            </div>
+          </div>
+          <span class="muted-sm" id="ai-img-status"></span>
+        </div>
+
+        <!-- Template Grafici & Dati Parametrizabili -->
+        <div class="box" style="border-color: var(--emerald);">
+          <div class="box-head">
+            <span class="box-title">📊 Template Grafici &amp; Dati Parametrizabili</span>
+          </div>
+          <div class="grid-3">
+            <div>
+              <label class="muted-sm">Tipo Scena</label>
+              <select id="tpl-type">
+                <option value="bar">Grafico a Barre</option>
+                <option value="line">Grafico a Linee</option>
+                <option value="counter">Grande Contatore</option>
+                <option value="card">Scheda Testo / Titolo</option>
+              </select>
+            </div>
+            <div>
+              <label class="muted-sm">Suffisso (%, €, CHF)</label>
+              <input type="text" id="tpl-suffix" value="%" placeholder="es. %, €, CHF" />
+            </div>
+            <div>
+              <label class="muted-sm">Durata (secondi)</label>
+              <input type="number" id="tpl-dur" value="5" min="1" max="30" step="0.5" />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label class="muted-sm">Titolo Grafico / Scheda</label>
+              <input type="text" id="tpl-title" placeholder="Es. Crescita Salari 1990–Oggi" />
+            </div>
+            <div>
+              <label class="muted-sm">Sottotitolo / Fonte</label>
+              <input type="text" id="tpl-subtitle" placeholder="Es. Fonte: OCSE / ISTAT" />
+            </div>
+          </div>
+          <div>
+            <label class="muted-sm">Valori (coppie <code>etichetta:numero</code> separate da virgola — per Contatore basta un numero)</label>
+            <input type="text" id="tpl-data" value="Italia:1, Francia:28, Germania:33, OCSE:35" />
+          </div>
+          <div class="row-wrap">
+            <span class="muted-sm">Colore principale:</span>
+            <input type="color" id="tpl-color" value="#10B981" />
+            <button type="button" class="btn btn-emerald" id="btn-add-chart" style="margin-left:auto;">+ Aggiungi Scena Grafica</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. TAB REGISTA AI & TIMELINE -->
+      <div class="tab-pane" id="pane-director">
+        <div class="box" style="border-color: var(--blue);">
+          <div class="box-head">
+            <span class="box-title">🧠 Regista AI — Sincronizzazione Automatica</span>
+          </div>
+          <textarea id="script-input" placeholder="Incolla qui lo script completo (oppure una frase per riga). Il Regista AI abbina ogni scena alle frasi e genera i sottotitoli word-by-word!"></textarea>
+          <div class="row-wrap">
+            <button type="button" class="btn btn-purple" id="btn-ai-director">🧠 Regista AI (Sincronizza Automaticamente)</button>
+            <button type="button" class="btn btn-sm" id="btn-sync-even">↺ Distribuisci equamente</button>
+          </div>
+          <span class="muted-sm" id="director-status"></span>
+        </div>
+
+        <div class="box">
+          <div class="box-head">
+            <span class="box-title">✨ Transizioni Globali</span>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label class="muted-sm">Stile Predefinito</label>
+              <select id="global-trans">
+                <option value="auto" selected>Auto-Varietà Intelligente</option>
+                <option value="crossfade">Crossfade (Dissolvenza)</option>
+                <option value="slide-left">Slide Sinistra</option>
+                <option value="slide-right">Slide Destra</option>
+                <option value="fade-black">Fade to Black</option>
+                <option value="zoom-wipe">Zoom Wipe</option>
+                <option value="cut">Taglio Netto</option>
+              </select>
+            </div>
+            <div>
+              <label class="muted-sm">Durata Transizione: <strong id="trans-dur-lbl">0.50s</strong></label>
+              <input type="range" id="trans-dur" min="0.2" max="1.0" step="0.05" value="0.5" style="margin-top:8px;" />
+            </div>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">
+            <span class="box-title">📋 Lista Scene in Timeline (Illimitate)</span>
+          </div>
+          <div class="clip-list" id="scene-list">
+            <p class="muted-sm">Nessuna scena in timeline. Carica immagini/video, crea un grafico o clicca <strong>✨ Carica Demo Completa</strong>.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. TAB EFFETTI SONORI (SFX) -->
+      <div class="tab-pane" id="pane-sfx">
+        <div class="box">
+          <div class="box-head">
+            <span class="box-title">🔊 Effetti Sonori (SFX) Automatici — Offline</span>
+            <label class="toggle-chk">
+              <input type="checkbox" id="chk-sfx-enabled" checked />
+              SFX automatici sulle transizioni
+            </label>
+          </div>
+          <p class="muted-sm">Tutti gli effetti sono sintetizzati istantaneamente via Web Audio API: zero file esterni da scaricare, funzionano anche offline e vengono mixati dentro il video esportato!</p>
+          <div class="row-wrap">
+            <span class="muted-sm">Volume SFX:</span>
+            <input type="range" id="sfx-vol" min="0" max="100" value="35" style="width:140px;" />
+            <span id="sfx-vol-lbl" style="font-family:var(--font-mono); font-size:0.82rem; color:var(--amber);">35%</span>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="box">
+            <div class="box-head">
+              <strong>💨 Whoosh Morbido</strong>
+              <button type="button" class="btn btn-xs btn-amber" data-test-sfx="whoosh">▶ Ascolta</button>
+            </div>
+            <p class="muted-sm">Filtered noise sweep ideale per transizioni <em>Slide</em> e <em>Zoom Wipe</em>.</p>
+          </div>
+          <div class="box">
+            <div class="box-head">
+              <strong>🫧 Pop Netto</strong>
+              <button type="button" class="btn btn-xs btn-amber" data-test-sfx="pop">▶ Ascolta</button>
+            </div>
+            <p class="muted-sm">Ideale per comparsa di <em>Schede Testo</em> e <em>Grafici</em>.</p>
+          </div>
+          <div class="box">
+            <div class="box-head">
+              <strong>🥁 Thud Cinematografico</strong>
+              <button type="button" class="btn btn-xs btn-amber" data-test-sfx="thud">▶ Ascolta</button>
+            </div>
+            <p class="muted-sm">Basso profondo per <em>Fade to Black</em>, impatti e numeri negativi.</p>
+          </div>
+          <div class="box">
+            <div class="box-head">
+              <strong>💰 Ding / Cash</strong>
+              <button type="button" class="btn btn-xs btn-amber" data-test-sfx="ding">▶ Ascolta</button>
+            </div>
+            <p class="muted-sm">Suono cristallino per risultati positivi, prezzi e valute.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. TAB SOTTOTITOLI DINAMICI -->
+      <div class="tab-pane" id="pane-subs">
+        <div class="box">
+          <div class="box-head">
+            <span class="box-title">💬 Sottotitoli Dinamici (Word-by-Word)</span>
+            <button type="button" class="btn btn-emerald btn-sm" id="btn-gen-subs">⚡ Genera da Script</button>
+          </div>
+          <div class="grid-3">
+            <div>
+              <label class="muted-sm">Modalità</label>
+              <select id="sub-mode">
+                <option value="dynamic" selected>Dinamico Shorts (Parola per parola)</option>
+                <option value="classic">Classico (Box scuro)</option>
+                <option value="off">Off (Disattivato)</option>
+              </select>
+            </div>
+            <div>
+              <label class="muted-sm">Posizione Verticale</label>
+              <input type="range" id="sub-pos-y" min="62" max="92" value="84" style="margin-top:8px;" />
+            </div>
+            <div>
+              <label class="muted-sm">Dimensione Testo</label>
+              <input type="range" id="sub-size" min="70" max="150" value="105" style="margin-top:8px;" />
+            </div>
+          </div>
+          <div class="row-wrap">
+            <label class="toggle-chk"><input type="checkbox" id="sub-upper" checked /> TUTTO MAIUSCOLO</label>
+            <button type="button" class="btn btn-sm" id="btn-add-sub" style="margin-left:auto;">➕ Aggiungi Riga</button>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="clip-list" id="sub-list">
+            <p class="muted-sm">Nessun sottotitolo. Incolla uno script nel tab <em>Regista AI</em> e premi <strong>⚡ Genera da Script</strong>.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. TAB BRAND KIT -->
+      <div class="tab-pane" id="pane-brand">
+        <div class="box">
+          <div class="box-head">
+            <span class="box-title">🎨 Profili Brand Kit (Salvati in localStorage)</span>
+            <div class="row-wrap">
+              <button type="button" class="btn btn-xs" id="btn-brand-preset-dark">Predefinito Dark</button>
+              <button type="button" class="btn btn-xs" id="btn-brand-preset-comic">Fumetto Economia</button>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <label class="muted-sm">Nome Canale</label>
+              <input type="text" id="bk-name" value="Predefinito Dark" />
+            </div>
+            <div>
+              <label class="muted-sm">Font Video</label>
+              <select id="bk-font">
+                <option value="'Inter', sans-serif">Inter (Pulito &amp; Moderno)</option>
+                <option value="'Montserrat', sans-serif">Montserrat (Impact YouTube)</option>
+                <option value="'Space Grotesk', sans-serif">Space Grotesk (Tech &amp; Dati)</option>
+              </select>
+            </div>
+          </div>
+          <div class="row-wrap" style="justify-content:space-between;">
+            <label class="muted-sm" style="display:flex;align-items:center;gap:6px;">Sfondo <input type="color" id="bk-bg" value="#0B0F19" /></label>
+            <label class="muted-sm" style="display:flex;align-items:center;gap:6px;">Accent <input type="color" id="bk-accent" value="#F59E0B" /></label>
+            <label class="muted-sm" style="display:flex;align-items:center;gap:6px;">Crescita <input type="color" id="bk-pos" value="#10B981" /></label>
+            <label class="muted-sm" style="display:flex;align-items:center;gap:6px;">Allarme <input type="color" id="bk-neg" value="#EF4444" /></label>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">
+            <span class="box-title">🏷️ Watermark / Logo</span>
+            <div class="row-wrap">
+              <label for="input-wm-file" class="btn btn-sm">📂 Carica Logo PNG/JPG</label>
+              <input type="file" id="input-wm-file" class="sr-file" accept="image/*" />
+              <button type="button" class="btn btn-coral btn-sm" id="btn-rem-wm" style="display:none;">✕</button>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div>
+              <label class="muted-sm">Angolo</label>
+              <select id="bk-wm-pos">
+                <option value="tr">Alto destra</option>
+                <option value="tl">Alto sinistra</option>
+                <option value="br">Basso destra</option>
+                <option value="bl">Basso sinistra</option>
+              </select>
+            </div>
+            <div>
+              <label class="muted-sm">Dimensione (%)</label>
+              <input type="range" id="bk-wm-size" min="5" max="20" value="10" style="margin-top:8px;" />
+            </div>
+            <div>
+              <label class="muted-sm">Opacità (%)</label>
+              <input type="range" id="bk-wm-opacity" min="10" max="100" value="80" style="margin-top:8px;" />
+            </div>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-head">
+            <span class="box-title">🎬 Sigla Finale (Outro Card)</span>
+            <label class="toggle-chk"><input type="checkbox" id="bk-outro-on" /> Attiva Outro automatica</label>
+          </div>
+          <div class="grid-3">
+            <div>
+              <label class="muted-sm">Durata (s)</label>
+              <input type="number" id="bk-outro-dur" value="4" min="2" max="10" />
+            </div>
+            <div style="grid-column: span 2;">
+              <label class="muted-sm">Titolo CTA</label>
+              <input type="text" id="bk-outro-title" value="Iscriviti per il prossimo episodio" />
+            </div>
+          </div>
+          <div>
+            <label class="muted-sm">Sottotitolo</label>
+            <input type="text" id="bk-outro-sub" value="Attiva la campanella e scrivi un commento qui sotto!" />
+          </div>
+        </div>
+
+        <div class="row-wrap">
+          <button type="button" class="btn btn-emerald" id="btn-save-bk">💾 Salva Brand Kit</button>
+          <button type="button" class="btn btn-sm" id="btn-export-bk">⬇️ Esporta JSON</button>
+          <label for="input-import-bk" class="btn btn-sm">⬆️ Importa JSON</label>
+          <input type="file" id="input-import-bk" class="sr-file" accept=".json,application/json" />
+        </div>
+      </div>
+    </section>
+
+    <!-- COLONNA DESTRA: PLAYER LIVE & ESPORTAZIONE -->
+    <section class="right-col">
+      <div class="player-card">
+        <div class="canvas-stage">
+          <canvas id="previewCanvas" width="1920" height="1080"></canvas>
+          <div class="scene-badge" id="scene-badge">Pronto • 16:9</div>
+        </div>
+        <div class="transport">
+          <div class="row-wrap">
+            <button type="button" class="btn btn-amber" id="btn-play">▶ Play</button>
+            <button type="button" class="btn btn-sm" id="btn-restart">⏮ 0:00</button>
+            <button type="button" class="btn btn-blue btn-sm" id="btn-live-cut" title="Tasto N mentre ascolti">🎯 Cambio qui (N)</button>
+          </div>
+          <span class="timecode" id="timecode">00:00 / 00:00</span>
+        </div>
+      </div>
+
+      <!-- Pannello Esportazione Video (Fast MP4 WebCodecs + Standard MediaRecorder) -->
+      <div class="export-card">
+        <div class="box-head">
+          <strong style="font-size:0.88rem;">🚀 Esportazione Video HD</strong>
+          <select id="export-engine" style="width:auto; padding:4px 8px; font-size:0.75rem;">
+            <option value="fast">🚀 Fast MP4 Export (WebCodecs)</option>
+            <option value="standard">🎬 Standard Export (MediaRecorder)</option>
+          </select>
+        </div>
+        <div class="row-wrap">
+          <button type="button" class="btn btn-sm" id="btn-export-10s" style="flex:1;">⚡ Test Rapido (10s)</button>
+          <button type="button" class="btn btn-emerald" id="btn-export-full" style="flex:1.4;">🎬 Esporta Completo</button>
+        </div>
+        <div class="prog-wrap" id="export-prog-wrap">
+          <div class="row-wrap" style="justify-content:space-between; font-size:0.76rem;">
+            <span id="export-status-lbl">Preparazione...</span>
+            <strong id="export-pct" style="font-family:var(--font-mono); color:var(--emerald);">0%</strong>
+          </div>
+          <div class="prog-bar"><div class="prog-fill" id="export-fill"></div></div>
+          <div class="row-wrap" style="justify-content:space-between; font-size:0.72rem;" class="muted-sm">
+            <span id="export-eta" class="muted-sm">ETA: --</span>
+            <button type="button" class="btn btn-coral btn-xs" id="btn-export-cancel">⏹ Ferma</button>
+          </div>
+          <video id="export-video-preview" controls playsinline></video>
+          <a class="btn btn-emerald btn-lg" id="btn-download-video" href="#" download="studio_ai_video.mp4" style="display:none; width:100%;">
+            ⬇️ Scarica Video
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =====================================================================
+       TIMELINE INTERATTIVA INFERIORE
+       ===================================================================== -->
+  <section class="timeline-dock">
+    <div class="tl-head">
+      <div><strong>Timeline Interattiva</strong> <span class="muted-sm">(Clicca o trascina • Sopra: Waveform Audio • Sotto: Scene + SFX)</span></div>
+      <div class="muted-sm" id="tl-summary">0 scene • 0 sottotitoli</div>
+    </div>
+    <div class="tl-tracks" id="tl-tracks">
+      <div class="tl-wave"><canvas id="waveCanvas"></canvas></div>
+      <div class="tl-visuals" id="tl-visuals"></div>
+      <div class="tl-playhead" id="tl-playhead"></div>
+    </div>
+  </section>
+
+  <!-- MODAL IMPOSTAZIONI API -->
+  <div class="modal-bg" id="api-modal">
+    <div class="modal-card">
+      <div class="box-head">
+        <h3 style="font-size:1rem; font-weight:800;">⚙️ Impostazioni Gemini API (Opzionale)</h3>
+        <button type="button" class="btn btn-xs" id="btn-close-api">✕</button>
+      </div>
+      <p class="muted-sm">
+        Dentro questa anteprima la chiave viene fornita automaticamente. Se scarichi questo file HTML in locale (es. da GitHub o sul Mac), puoi inserire qui la tua <strong>Gemini API Key</strong> personale: verrà salvata solo nel tuo browser (<code>localStorage</code>).
+      </p>
+      <input type="password" id="api-key-input" placeholder="AIza..." />
+      <div class="row-wrap" style="justify-content:flex-end;">
+        <button type="button" class="btn btn-coral btn-sm" id="btn-clear-api">Rimuovi</button>
+        <button type="button" class="btn btn-emerald" id="btn-save-api">💾 Salva Chiave</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  /* =========================================================================
+     CONFIGURAZIONE PREDEFINITA BRAND KIT (facile da personalizzare in VS Code)
+     ========================================================================= */
+  const BRAND_DEFAULTS = {
+    dark: {
+      name: 'Predefinito Dark',
+      bg: '#0B0F19',
+      accent: '#F59E0B',
+      pos: '#10B981',
+      neg: '#EF4444',
+      font: "'Inter', sans-serif",
+      wmPos: 'tr', wmSize: 10, wmOpacity: 80,
+      outroOn: false, outroDur: 4,
+      outroTitle: 'Iscriviti per il prossimo episodio',
+      outroSub: 'Attiva la campanella e scrivi un commento qui sotto!'
+    },
+    comic: {
+      name: 'Fumetto Economia',
+      bg: '#0F172A',
+      accent: '#FBBF24',
+      pos: '#34D399',
+      neg: '#F87171',
+      font: "'Montserrat', sans-serif",
+      wmPos: 'tr', wmSize: 11, wmOpacity: 90,
+      outroOn: true, outroDur: 4,
+      outroTitle: 'Ti è piaciuta la storia di Mario?',
+      outroSub: 'Iscriviti al canale per i prossimi video animati!'
+    }
+  };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    /* =======================================================================
+       STATO GLOBALE DELL'APPLICAZIONE
+       ======================================================================= */
+    const state = {
+      aspect: '16:9',
+      width: 1920,
+      height: 1080,
+      audioCtx: null,
+      audioClips: [],   // { id, name, rawBuffer, buffer, duration, scriptText, trimmedSec, normalized }
+      masterBuffer: null,
+      baseDuration: 16,
+      totalDuration: 16,
+      bgmBuffer: null,
+      bgmName: '',
+      bgmVol: 0.12,
+      bgmDucking: true,
+      studioFx: true,
+      visualClips: [],  // { id, type: 'image'|'video'|'chart'|'card', name, img?, videoEl?, thumbUrl?, chartData?, start, end, motion, transition, sfx }
+      subtitles: [],    // { id, start, end, text }
+      subMode: 'dynamic',
+      subPosY: 84,
+      subSize: 105,
+      subUpper: true,
+      globalTrans: 'auto',
+      transDur: 0.5,
+      sfxEnabled: true,
+      sfxVol: 0.35,
+      brand: { ...BRAND_DEFAULTS.dark },
+      watermarkImg: null,
+      watermarkDataUrl: null,
+      // Playback
+      isPlaying: false,
+      currentTime: 0,
+      playOffset: 0,
+      playStartAudioTime: 0,
+      voiceSrc: null,
+      bgmSrc: null,
+      prevClipSrc: null,
+      prevClipId: null,
+      lastSfxIdx: -1,
+      rafId: null,
+      // Export
+      isExporting: false,
+      exportAborted: false,
+      mediaRecorder: null,
+      lastExportUrl: null
+    };
+
+    const canvas = document.getElementById('previewCanvas');
+    const ctx = canvas.getContext('2d');
+    const waveCanvas = document.getElementById('waveCanvas');
+    const waveCtx = waveCanvas.getContext('2d');
+
+    /* =======================================================================
+       UTILITY & GESTIONE GEMINI API (con localStorage opzionale)
+       ======================================================================= */
+    const uid = () => 'id_' + Math.random().toString(36).slice(2, 10);
+    const getApiKey = () => localStorage.getItem('studio_ai_gemini_key') || '';
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 3600);
+    }
+
+    function fmtTime(sec) {
+      if (!isFinite(sec) || sec < 0) sec = 0;
+      const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function ensureAC() {
+      if (!state.audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        state.audioCtx = new AC();
+      }
+      if (state.audioCtx.state === 'suspended') state.audioCtx.resume().catch(() => {});
+      return state.audioCtx;
+    }
+
+    function easeOutCubic(t) { t = Math.max(0, Math.min(1, t)); return 1 - Math.pow(1 - t, 3); }
+    function easeInOutQuad(t) { t = Math.max(0, Math.min(1, t)); return t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2; }
+
+    function roundRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+
+    async function fetchGeminiWithRetry(url, payload, retries = 3) {
+      let delay = 900;
+      for (let i = 0; i <= retries; i++) {
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (res.ok) return await res.json();
+          if ((res.status === 429 || res.status >= 500) && i < retries) {
+            await new Promise(r => setTimeout(r, delay));
+            delay *= 2;
+            continue;
+          }
+          throw new Error(`HTTP ${res.status}`);
+        } catch (err) {
+          if (i === retries) throw err;
+          await new Promise(r => setTimeout(r, delay));
+          delay *= 2;
+        }
+      }
+    }
+
+    function getTotalDuration() {
+      const outro = state.brand.outroOn ? (parseFloat(state.brand.outroDur) || 4) : 0;
+      return state.baseDuration + outro;
+    }
+
+    function updateHeaderStats() {
+      state.totalDuration = getTotalDuration();
+      const sa = document.getElementById('stat-audio');
+      const sv = document.getElementById('stat-visual');
+      const sd = document.getElementById('stat-dur');
+      sa.textContent = `Audio: ${state.audioClips.length} clip`;
+      sa.classList.toggle('ok', state.audioClips.length > 0);
+      sv.textContent = `Scene: ${state.visualClips.length}`;
+      sv.classList.toggle('ok', state.visualClips.length > 0);
+      sd.textContent = `Durata: ${fmtTime(state.totalDuration)}`;
+      sd.classList.toggle('ok', state.totalDuration > 0);
+      document.getElementById('stat-brand').textContent = `Kit: ${state.brand.name}`;
+    }
+
+    /* =======================================================================
+       TAB, MODAL API & FORMATO 16:9 / 9:16
+       ======================================================================= */
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(`pane-${btn.dataset.tab}`).classList.add('active');
+      });
+    });
+
+    const apiModal = document.getElementById('api-modal');
+    document.getElementById('btn-open-api').addEventListener('click', () => {
+      document.getElementById('api-key-input').value = getApiKey();
+      apiModal.classList.add('show');
+    });
+    document.getElementById('btn-close-api').addEventListener('click', () => apiModal.classList.remove('show'));
+    document.getElementById('btn-save-api').addEventListener('click', () => {
+      const val = document.getElementById('api-key-input').value.trim();
+      localStorage.setItem('studio_ai_gemini_key', val);
+      apiModal.classList.remove('show');
+      showToast(val ? '🔑 Gemini API Key salvata in localStorage!' : 'Chiave rimossa.');
+    });
+    document.getElementById('btn-clear-api').addEventListener('click', () => {
+      localStorage.removeItem('studio_ai_gemini_key');
+      document.getElementById('api-key-input').value = '';
+      apiModal.classList.remove('show');
+      showToast('Chiave API rimossa.');
+    });
+
+    function setAspectRatio(ratio) {
+      state.aspect = ratio;
+      state.width = ratio === '16:9' ? 1920 : 1080;
+      state.height = ratio === '16:9' ? 1080 : 1920;
+      canvas.width = state.width;
+      canvas.height = state.height;
+      document.getElementById('btn-ratio-169').classList.toggle('active', ratio === '16:9');
+      document.getElementById('btn-ratio-916').classList.toggle('active', ratio === '9:16');
+      renderFrameAt(state.currentTime);
+      showToast(`Formato: ${ratio === '16:9' ? '16:9 YouTube (1920×1080)' : '9:16 Shorts/Reels (1080×1920)'}`);
+    }
+    document.getElementById('btn-ratio-169').addEventListener('click', () => setAspectRatio('16:9'));
+    document.getElementById('btn-ratio-916').addEventListener('click', () => setAspectRatio('9:16'));
+
+    /* =======================================================================
+       LIBRERIA SFX SINTETIZZATA VIA WEB AUDIO API (100% OFFLINE)
+       ======================================================================= */
+    function playSfxOnContext(ac, destNode, type, startTime, vol) {
+      if (!type || type === 'none' || vol <= 0.001) return;
+      const g = ac.createGain();
+      g.connect(destNode);
+
+      if (type === 'whoosh') {
+        const dur = 0.32;
+        const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        const src = ac.createBufferSource();
+        src.buffer = buf;
+        const flt = ac.createBiquadFilter();
+        flt.type = 'bandpass';
+        flt.Q.value = 1.6;
+        flt.frequency.setValueAtTime(220, startTime);
+        flt.frequency.exponentialRampToValueAtTime(2200, startTime + dur * 0.5);
+        flt.frequency.exponentialRampToValueAtTime(300, startTime + dur);
+        g.gain.setValueAtTime(0.001, startTime);
+        g.gain.linearRampToValueAtTime(vol * 0.55, startTime + dur * 0.35);
+        g.gain.exponentialRampToValueAtTime(0.001, startTime + dur);
+        src.connect(flt); flt.connect(g);
+        src.start(startTime); src.stop(startTime + dur);
+      } else if (type === 'pop') {
+        const osc = ac.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(420, startTime);
+        osc.frequency.exponentialRampToValueAtTime(140, startTime + 0.09);
+        g.gain.setValueAtTime(vol * 0.7, startTime);
+        g.gain.exponentialRampToValueAtTime(0.001, startTime + 0.11);
+        osc.connect(g); osc.start(startTime); osc.stop(startTime + 0.12);
+      } else if (type === 'thud') {
+        const osc = ac.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(135, startTime);
+        osc.frequency.exponentialRampToValueAtTime(42, startTime + 0.28);
+        g.gain.setValueAtTime(vol * 0.9, startTime);
+        g.gain.exponentialRampToValueAtTime(0.001, startTime + 0.32);
+        osc.connect(g); osc.start(startTime); osc.stop(startTime + 0.34);
+      } else if (type === 'ding') {
+        const osc = ac.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1318.5, startTime);
+        g.gain.setValueAtTime(vol * 0.38, startTime);
+        g.gain.exponentialRampToValueAtTime(0.001, startTime + 0.45);
+        osc.connect(g); osc.start(startTime); osc.stop(startTime + 0.46);
+        const osc2 = ac.createOscillator();
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(1760, startTime + 0.06);
+        osc2.connect(g); osc2.start(startTime + 0.06); osc2.stop(startTime + 0.46);
+      }
+    }
+
+    function autoSfxForScene(clip, idx) {
+      if (clip.sfx && clip.sfx !== 'auto') return clip.sfx;
+      const tr = resolveTransition(clip, idx);
+      if (tr === 'slide-left' || tr === 'slide-right' || tr === 'zoom-wipe') return 'whoosh';
+      if (tr === 'fade-black') return 'thud';
+      if (clip.type === 'chart' || clip.type === 'card') return 'pop';
+      return 'none';
+    }
+
+    document.querySelectorAll('[data-test-sfx]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const ac = ensureAC();
+        playSfxOnContext(ac, ac.destination, btn.dataset.testSfx, ac.currentTime, state.sfxVol);
+      });
+    });
+    document.getElementById('chk-sfx-enabled').addEventListener('change', e => { state.sfxEnabled = e.target.checked; renderTimelineBlocks(); });
+    document.getElementById('sfx-vol').addEventListener('input', e => {
+      state.sfxVol = parseInt(e.target.value, 10) / 100;
+      document.getElementById('sfx-vol-lbl').textContent = `${e.target.value}%`;
+    });
+
+    /* =======================================================================
+       AUDIO ENGINE: UPLOAD, STUDIO FX, TAGLIA SILENZI, NORMALIZZA, TTS
+       ======================================================================= */
+    function connectStudioChain(ac, destNode) {
+      if (!state.studioFx) return destNode;
+      const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 80;
+      const eq = ac.createBiquadFilter(); eq.type = 'peaking'; eq.frequency.value = 3200; eq.Q.value = 1.0; eq.gain.value = 3.5;
+      const comp = ac.createDynamicsCompressor();
+      comp.threshold.value = -18; comp.knee.value = 16; comp.ratio.value = 3.2; comp.attack.value = 0.005; comp.release.value = 0.14;
+      hp.connect(eq); eq.connect(comp); comp.connect(destNode);
+      return hp;
+    }
+
+    function stopClipPreview() {
+      if (state.prevClipSrc) { try { state.prevClipSrc.stop(); } catch (_) {} state.prevClipSrc = null; }
+      state.prevClipId = null;
+      renderAudioList();
+    }
+
+    function rebuildMasterAudio(redistribute = false) {
+      if (!state.audioClips.length) {
+        state.masterBuffer = null;
+        state.baseDuration = state.visualClips.length ? Math.max(8, state.visualClips.length * 4) : 16;
+      } else {
+        const ac = ensureAC();
+        const sr = state.audioClips[0].buffer.sampleRate;
+        const framesTotal = state.audioClips.reduce((acc, c) => acc + Math.round(c.buffer.duration * sr), 0);
+        const master = ac.createBuffer(2, Math.max(1, framesTotal), sr);
+        let offset = 0;
+        for (const c of state.audioClips) {
+          const b = c.buffer;
+          const n = Math.round(b.duration * sr);
+          for (let ch = 0; ch < 2; ch++) {
+            const src = b.getChannelData(Math.min(ch, b.numberOfChannels - 1));
+            const dst = master.getChannelData(ch);
+            const len = Math.min(src.length, n, framesTotal - offset);
+            for (let i = 0; i < len; i++) dst[offset + i] = src[i];
+          }
+          offset += n;
+        }
+        state.masterBuffer = master;
+        state.baseDuration = master.duration;
+      }
+      if (redistribute && state.visualClips.length) distributeScenesEvenly();
+      updateHeaderStats();
+      drawWaveform();
+      renderTimelineBlocks();
+      renderFrameAt(state.currentTime);
+    }
+
+    function renderAudioList() {
+      const list = document.getElementById('audio-list');
+      if (!state.audioClips.length) {
+        list.innerHTML = '<p class="muted-sm">Nessun file audio. Carica i tuoi file, genera una voce AI o clicca <strong>✨ Carica Demo Completa</strong>.</p>';
+        return;
+      }
+      list.innerHTML = '';
+      state.audioClips.forEach((c, idx) => {
+        const isPrev = state.prevClipId === c.id;
+        const el = document.createElement('div');
+        el.className = 'clip-item';
+        el.innerHTML = `
+          <div class="clip-top">
+            <div class="clip-meta">
+              <input type="text" value="${c.name.replace(/"/g, '&quot;')}" data-an="${c.id}" />
+              <div class="clip-sub">
+                <span>⏱ ${fmtTime(c.duration)}</span>
+                ${c.trimmedSec > 0 ? `<span style="color:var(--emerald);">✂️ -${c.trimmedSec.toFixed(1)}s</span>` : ''}
+                ${c.normalized ? `<span style="color:var(--blue);">🔊 Norm</span>` : ''}
+              </div>
+            </div>
+            <div class="clip-controls">
+              <button type="button" class="btn btn-xs" data-ap="${c.id}">${isPrev ? '⏹' : '▶'}</button>
+              <button type="button" class="btn btn-xs" data-au="${idx}" ${idx === 0 ? 'disabled' : ''}>↑</button>
+              <button type="button" class="btn btn-xs" data-ad="${idx}" ${idx === state.audioClips.length - 1 ? 'disabled' : ''}>↓</button>
+              <button type="button" class="btn btn-xs btn-coral" data-ax="${c.id}">✕</button>
+            </div>
+          </div>
+        `;
+        el.querySelector(`[data-an="${c.id}"]`).addEventListener('change', e => { c.name = e.target.value; });
+        el.querySelector(`[data-ap="${c.id}"]`).addEventListener('click', () => {
+          if (state.prevClipId === c.id) { stopClipPreview(); return; }
+          stopPlayback(); stopClipPreview();
+          const ac = ensureAC();
+          const s = ac.createBufferSource(); s.buffer = c.buffer;
+          s.connect(connectStudioChain(ac, ac.destination));
+          s.onended = () => { if (state.prevClipId === c.id) stopClipPreview(); };
+          s.start(0); state.prevClipSrc = s; state.prevClipId = c.id; renderAudioList();
+        });
+        el.querySelector(`[data-au="${idx}"]`).addEventListener('click', () => {
+          [state.audioClips[idx-1], state.audioClips[idx]] = [state.audioClips[idx], state.audioClips[idx-1]];
+          renderAudioList(); rebuildMasterAudio(false);
+        });
+        el.querySelector(`[data-ad="${idx}"]`).addEventListener('click', () => {
+          [state.audioClips[idx+1], state.audioClips[idx]] = [state.audioClips[idx], state.audioClips[idx+1]];
+          renderAudioList(); rebuildMasterAudio(false);
+        });
+        el.querySelector(`[data-ax="${c.id}"]`).addEventListener('click', () => {
+          if (state.prevClipId === c.id) stopClipPreview();
+          state.audioClips = state.audioClips.filter(x => x.id !== c.id);
+          renderAudioList(); rebuildMasterAudio(false);
+        });
+        list.appendChild(el);
+      });
+    }
+
+    document.getElementById('input-audio-files').addEventListener('change', async e => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (!files.length) return;
+      const ac = ensureAC();
+      let ok = 0;
+      for (const f of files) {
+        try {
+          const buf = await ac.decodeAudioData(await f.arrayBuffer());
+          state.audioClips.push({ id: uid(), name: f.name, rawBuffer: buf, buffer: buf, duration: buf.duration, scriptText: '', trimmedSec: 0, normalized: false });
+          ok++;
+        } catch (err) { console.error(err); }
+      }
+      renderAudioList();
+      rebuildMasterAudio(state.visualClips.length > 0);
+      showToast(`${ok} file audio aggiunti alla coda!`);
+    });
+
+    document.getElementById('silence-sec').addEventListener('input', e => { document.getElementById('silence-sec-lbl').textContent = `${parseFloat(e.target.value).toFixed(2)}s`; });
+    document.getElementById('silence-db').addEventListener('input', e => { document.getElementById('silence-db-lbl').textContent = `${e.target.value} dB`; });
+
+    document.getElementById('btn-cut-silences').addEventListener('click', () => {
+      if (!state.audioClips.length) { showToast('Carica prima almeno un audio.'); return; }
+      const minSec = parseFloat(document.getElementById('silence-sec').value);
+      const threshDb = parseFloat(document.getElementById('silence-db').value);
+      const threshAmp = Math.pow(10, threshDb / 20);
+      const ac = ensureAC();
+      let totalCut = 0;
+
+      for (const c of state.audioClips) {
+        const b = c.buffer, sr = b.sampleRate, d = b.getChannelData(0);
+        const win = Math.floor(sr * 0.02);
+        const minW = Math.max(2, Math.floor(minSec / 0.02));
+        const totalW = Math.ceil(d.length / win);
+        const speech = new Uint8Array(totalW);
+        for (let w = 0; w < totalW; w++) {
+          let sum = 0, st = w * win, en = Math.min(d.length, st + win);
+          for (let i = st; i < en; i++) sum += d[i]*d[i];
+          if (Math.sqrt(sum / Math.max(1, en - st)) >= threshAmp) speech[w] = 1;
+        }
+        const keep = [];
+        let w = 0;
+        while (w < totalW) {
+          if (speech[w]) {
+            const s = Math.max(0, w - 3);
+            while (w < totalW) {
+              if (!speech[w]) {
+                let run = 0;
+                while (w + run < totalW && !speech[w + run]) run++;
+                if (run >= minW) break;
+                w += run;
+              } else w++;
+            }
+            const e = Math.min(totalW, w + 3);
+            if (keep.length && s <= keep[keep.length-1][1]) keep[keep.length-1][1] = e;
+            else keep.push([s, e]);
+          } else w++;
+        }
+        if (!keep.length) continue;
+        let outLen = 0;
+        const sranges = keep.map(([s,e]) => { const ss = s*win, ee = Math.min(d.length, e*win); outLen += (ee-ss); return [ss,ee]; });
+        if (outLen >= d.length * 0.99) continue;
+        const fade = Math.floor(sr * 0.015);
+        const out = ac.createBuffer(b.numberOfChannels, Math.max(1, outLen), sr);
+        for (let ch = 0; ch < b.numberOfChannels; ch++) {
+          const src = b.getChannelData(ch), dst = out.getChannelData(ch);
+          let p = 0;
+          for (const [ss, ee] of sranges) {
+            const l = ee - ss;
+            for (let i = 0; i < l; i++) {
+              let g = 1;
+              if (i < fade) g = i / fade; else if (i > l - fade) g = (l - i) / fade;
+              dst[p + i] = src[ss + i] * g;
+            }
+            p += l;
+          }
+        }
+        const rem = Math.max(0, b.duration - out.duration);
+        c.buffer = out; c.duration = out.duration; c.trimmedSec += rem; totalCut += rem;
+      }
+      renderAudioList();
+      rebuildMasterAudio(true);
+      showToast(totalCut > 0.05 ? `✂️ Tagliati ${totalCut.toFixed(1)}s di silenzi!` : 'Nessun silenzio lungo rilevato.');
+    });
+
+    document.getElementById('btn-normalize-audio').addEventListener('click', () => {
+      if (!state.audioClips.length) { showToast('Carica prima un audio.'); return; }
+      const ac = ensureAC();
+      for (const c of state.audioClips) {
+        const b = c.buffer;
+        let peak = 0;
+        for (let ch = 0; ch < b.numberOfChannels; ch++) {
+          const d = b.getChannelData(ch);
+          for (let i = 0; i < d.length; i++) if (Math.abs(d[i]) > peak) peak = Math.abs(d[i]);
+        }
+        if (peak > 0.001) {
+          const gain = Math.min(8, 0.92 / peak);
+          const out = ac.createBuffer(b.numberOfChannels, b.length, b.sampleRate);
+          for (let ch = 0; ch < b.numberOfChannels; ch++) {
+            const src = b.getChannelData(ch), dst = out.getChannelData(ch);
+            for (let i = 0; i < src.length; i++) dst[i] = Math.max(-1, Math.min(1, src[i] * gain));
+          }
+          c.buffer = out; c.normalized = true;
+        }
+      }
+      renderAudioList(); rebuildMasterAudio(false);
+      showToast('🔊 Volume normalizzato a livello YouTube!');
+    });
+
+    document.getElementById('chk-studio-fx').addEventListener('change', e => { state.studioFx = e.target.checked; });
+
+    // Gemini TTS con graceful fallback
+    document.getElementById('btn-gen-tts').addEventListener('click', async () => {
+      const text = document.getElementById('tts-text').value.trim();
+      if (!text) { showToast('Scrivi prima il testo da trasformare in audio.'); return; }
+      const [voiceName, styleDesc] = document.getElementById('tts-voice').value.split('|');
+      const status = document.getElementById('tts-status');
+      const btn = document.getElementById('btn-gen-tts');
+      btn.disabled = true; status.textContent = 'Generazione voce AI...';
+
+      try {
+        const key = getApiKey();
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${key}`;
+        const res = await fetchGeminiWithRetry(url, {
+          contents: [{ parts: [{ text: `Leggi in italiano con tono ${styleDesc}: ${text}` }] }],
+          generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } } },
+          model: "gemini-2.5-flash-preview-tts"
+        });
+        const part = res?.candidates?.[0]?.content?.parts?.[0];
+        const b64 = part?.inlineData?.data;
+        if (!b64) throw new Error('Audio TTS vuoto');
+        const rateMatch = (part.inlineData.mimeType || '').match(/rate=(\d+)/);
+        const sr = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+        const bin = atob(b64), bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const pcm16 = new Int16Array(bytes.buffer);
+        const ac = ensureAC();
+        const buf = ac.createBuffer(1, pcm16.length, sr);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < pcm16.length; i++) ch[i] = pcm16[i] / 32768.0;
+
+        state.audioClips.push({ id: uid(), name: `TTS (${voiceName})`, rawBuffer: buf, buffer: buf, duration: buf.duration, scriptText: text, trimmedSec: 0, normalized: false });
+        if (document.getElementById('chk-tts-to-sub').checked) {
+          const cur = document.getElementById('script-input').value;
+          document.getElementById('script-input').value = cur ? `${cur}\n${text}` : text;
+          generateSubtitlesFromScript();
+        }
+        renderAudioList(); rebuildMasterAudio(state.visualClips.length > 0);
+        status.textContent = `✅ Generato (${fmtTime(buf.duration)})`;
+        showToast('🗣️ Clip Audio AI aggiunta!');
+      } catch (err) {
+        status.textContent = 'API TTS non disponibile: aggiunta traccia segnaposto con durata stimata.';
+        const ac = ensureAC();
+        const estDur = Math.max(2.5, Math.min(20, text.split(/\s+/).length * 0.42));
+        const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * estDur), ac.sampleRate);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < ch.length; i++) {
+          const t = i / ac.sampleRate;
+          ch[i] = Math.sin(2 * Math.PI * 220 * t) * 0.04 * (Math.sin(t * 6) > 0 ? 1 : 0.2);
+        }
+        state.audioClips.push({ id: uid(), name: `TTS Demo (${text.slice(0,16)}...)`, rawBuffer: buf, buffer: buf, duration: buf.duration, scriptText: text, trimmedSec: 0, normalized: false });
+        if (document.getElementById('chk-tts-to-sub').checked) {
+          document.getElementById('script-input').value = text;
+          generateSubtitlesFromScript();
+        }
+        renderAudioList(); rebuildMasterAudio(state.visualClips.length > 0);
+        showToast('API TTS non configurata: inserito audio segnaposto per continuare a montare!');
+      } finally { btn.disabled = false; }
+    });
+
+    // BGM
+    document.getElementById('input-bgm-file').addEventListener('change', async e => {
+      const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+      try {
+        state.bgmBuffer = await ensureAC().decodeAudioData(await f.arrayBuffer());
+        state.bgmName = f.name;
+        document.getElementById('bgm-status').textContent = `🎵 ${f.name} (${fmtTime(state.bgmBuffer.duration)})`;
+        document.getElementById('btn-rem-bgm').style.display = 'inline-flex';
+        showToast('Musica caricata!');
+      } catch (_) { showToast('Impossibile leggere il file audio.'); }
+    });
+    document.getElementById('btn-rem-bgm').addEventListener('click', () => {
+      state.bgmBuffer = null;
+      document.getElementById('bgm-status').textContent = 'Nessuna musica caricata.';
+      document.getElementById('btn-rem-bgm').style.display = 'none';
+    });
+    document.getElementById('bgm-vol').addEventListener('input', e => {
+      state.bgmVol = parseInt(e.target.value, 10) / 100;
+      document.getElementById('bgm-vol-lbl').textContent = `${e.target.value}%`;
+    });
+    document.getElementById('chk-ducking').addEventListener('change', e => { state.bgmDucking = e.target.checked; });
+
+    /* =======================================================================
+       MEDIA VISIVI, DRAG & DROP, IMMAGINI AI & TEMPLATE GRAFICI ANIMATI
+       ======================================================================= */
+    function makeThumb(img) {
+      const c = document.createElement('canvas'); c.width = 240; c.height = 135;
+      const cx = c.getContext('2d');
+      cx.fillStyle = state.brand.bg; cx.fillRect(0, 0, 240, 135);
+      const r = Math.max(240 / img.naturalWidth, 135 / img.naturalHeight);
+      const w = img.naturalWidth * r, h = img.naturalHeight * r;
+      cx.drawImage(img, (240-w)/2, (135-h)/2, w, h);
+      return c.toDataURL('image/jpeg', 0.72);
+    }
+
+    function makeProceduralImage(title) {
+      const c = document.createElement('canvas'); c.width = 1280; c.height = 720;
+      const cx = c.getContext('2d');
+      const g = cx.createLinearGradient(0, 0, 1280, 720);
+      g.addColorStop(0, state.brand.bg); g.addColorStop(1, '#1E293B');
+      cx.fillStyle = g; cx.fillRect(0, 0, 1280, 720);
+      cx.strokeStyle = 'rgba(245,158,11,0.22)'; cx.lineWidth = 4;
+      for (let i = 0; i < 6; i++) {
+        cx.beginPath(); cx.arc(640, 360, 120 + i * 75, 0, Math.PI * 2); cx.stroke();
+      }
+      cx.fillStyle = state.brand.accent; cx.font = '900 44px sans-serif'; cx.textAlign = 'center';
+      cx.fillText('SCENA ILLUSTRATA', 640, 330);
+      cx.fillStyle = '#F8FAFC'; cx.font = '700 32px sans-serif';
+      cx.fillText((title || 'Illustrazione AI').slice(0, 42), 640, 395);
+      return c.toDataURL('image/png');
+    }
+
+    async function handleVisualFiles(files) {
+      let ok = 0;
+      for (const f of files) {
+        const url = URL.createObjectURL(f);
+        if (f.type.startsWith('image/')) {
+          await new Promise(res => {
+            const img = new Image();
+            img.onload = () => {
+              state.visualClips.push({ id: uid(), type: 'image', name: f.name, img, thumbUrl: makeThumb(img), start: 0, end: 4, motion: 'auto', transition: 'auto', sfx: 'auto' });
+              ok++; res();
+            };
+            img.onerror = res; img.src = url;
+          });
+        } else if (f.type.startsWith('video/')) {
+          await new Promise(res => {
+            const vid = document.createElement('video');
+            vid.src = url; vid.muted = true; vid.playsInline = true; vid.preload = 'auto';
+            vid.onloadeddata = () => { vid.currentTime = Math.min(0.4, vid.duration/2 || 0); };
+            vid.onseeked = () => {
+              const tc = document.createElement('canvas'); tc.width = 240; tc.height = 135;
+              tc.getContext('2d').drawImage(vid, 0, 0, 240, 135);
+              state.visualClips.push({ id: uid(), type: 'video', name: f.name, videoEl: vid, thumbUrl: tc.toDataURL('image/jpeg', 0.7), start: 0, end: 4, motion: 'static', transition: 'auto', sfx: 'auto' });
+              ok++; res();
+            };
+            vid.onerror = res;
+          });
+        }
+      }
+      if (!state.audioClips.length) state.baseDuration = Math.max(8, state.visualClips.length * 4);
+      distributeScenesEvenly(); updateHeaderStats();
+      showToast(`${ok} media visivi caricati!`);
+    }
+
+    document.getElementById('input-visual-files').addEventListener('change', e => {
+      handleVisualFiles(Array.from(e.target.files || [])); e.target.value = '';
+    });
+
+    const dz = document.getElementById('visual-dropzone');
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', e => {
+      e.preventDefault(); dz.classList.remove('dragover');
+      handleVisualFiles(Array.from(e.dataTransfer.files || []));
+    });
+
+    // Genera Immagine AI
+    document.getElementById('btn-gen-image').addEventListener('click', async () => {
+      const prompt = document.getElementById('ai-img-prompt').value.trim();
+      const style = document.getElementById('ai-img-style').value;
+      if (!prompt) { showToast('Scrivi la descrizione della scena.'); return; }
+      const btn = document.getElementById('btn-gen-image');
+      const status = document.getElementById('ai-img-status');
+      btn.disabled = true; status.textContent = 'Generazione immagine AI in corso...';
+
+      let dataUrl = null;
+      try {
+        const key = getApiKey();
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite-image:generateContent?key=${key}`;
+        const res = await fetchGeminiWithRetry(url, {
+          contents: [{ parts: [{ text: `${prompt}. Style: ${style}` }] }],
+          generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
+        });
+        const b64 = res?.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
+        if (!b64) throw new Error('Nessuna immagine restituita');
+        dataUrl = `data:image/png;base64,${b64}`;
+        status.textContent = '✅ Immagine AI generata e aggiunta!';
+      } catch (_) {
+        dataUrl = makeProceduralImage(prompt);
+        status.textContent = 'API immagini non raggiungibile: aggiunta illustrazione procedurale.';
+      }
+
+      const img = new Image();
+      img.onload = () => {
+        state.visualClips.push({ id: uid(), type: 'image', name: `AI: ${prompt.slice(0,22)}`, img, thumbUrl: makeThumb(img), start: 0, end: 4, motion: 'auto', transition: 'auto', sfx: 'auto' });
+        if (!state.audioClips.length) state.baseDuration = Math.max(8, state.visualClips.length * 4);
+        distributeScenesEvenly(); updateHeaderStats();
+        showToast('🎨 Scena visiva aggiunta alla timeline!');
+        btn.disabled = false;
+      };
+      img.src = dataUrl;
+    });
+
+    // Template Grafici Parametrizabili
+    document.getElementById('btn-add-chart').addEventListener('click', () => {
+      const chartType = document.getElementById('tpl-type').value;
+      const title = document.getElementById('tpl-title').value.trim() || 'Dati Chiave';
+      const subtitle = document.getElementById('tpl-subtitle').value.trim();
+      const suffix = document.getElementById('tpl-suffix').value.trim();
+      const color = document.getElementById('tpl-color').value || state.brand.pos;
+      const dur = Math.max(1, parseFloat(document.getElementById('tpl-dur').value) || 5);
+      const raw = document.getElementById('tpl-data').value.trim();
+
+      const items = raw.split(',').map(pair => {
+        const parts = pair.split(':');
+        if (parts.length === 2) return { label: parts[0].trim(), value: parseFloat(parts[1].replace(',', '.')) || 0 };
+        const num = parseFloat(pair.replace(',', '.'));
+        return isNaN(num) ? { label: pair.trim(), value: 10 } : { label: '', value: num };
+      });
+
+      const chartData = { chartType, title, subtitle, suffix, color, items };
+      const thumbC = document.createElement('canvas'); thumbC.width = 240; thumbC.height = 135;
+      const tc = thumbC.getContext('2d');
+      tc.fillStyle = state.brand.bg; tc.fillRect(0, 0, 240, 135);
+      tc.fillStyle = color; tc.font = '900 18px sans-serif'; tc.textAlign = 'center';
+      tc.fillText(chartType.toUpperCase(), 120, 56);
+      tc.fillStyle = '#F8FAFC'; tc.font = '700 14px sans-serif';
+      tc.fillText(title.slice(0,22), 120, 86);
+
+      state.visualClips.push({
+        id: uid(),
+        type: chartType === 'card' ? 'card' : 'chart',
+        name: `${chartType === 'bar' ? 'Barre' : chartType === 'line' ? 'Linee' : chartType === 'counter' ? 'Contatore' : 'Scheda'}: ${title}`,
+        chartData,
+        thumbUrl: thumbC.toDataURL('image/jpeg', 0.75),
+        start: 0, end: dur, motion: 'static', transition: 'auto', sfx: 'pop'
+      });
+      if (!state.audioClips.length) state.baseDuration = Math.max(8, state.visualClips.length * 4);
+      distributeScenesEvenly(); updateHeaderStats();
+      showToast('📊 Scena Grafica Animata aggiunta!');
+    });
+
+    /* =======================================================================
+       REGISTA AI & LISTA SCENE
+       ======================================================================= */
+    function distributeScenesEvenly() {
+      if (!state.visualClips.length) { renderSceneList(); renderTimelineBlocks(); return; }
+      const d = state.baseDuration / state.visualClips.length;
+      state.visualClips.forEach((v, i) => {
+        v.start = i * d;
+        v.end = i === state.visualClips.length - 1 ? state.baseDuration : (i + 1) * d;
+      });
+      renderSceneList(); renderTimelineBlocks(); renderFrameAt(state.currentTime);
+    }
+
+    document.getElementById('btn-sync-even').addEventListener('click', () => {
+      distributeScenesEvenly(); showToast('Scene distribuite equamente.');
+    });
+
+    document.getElementById('btn-ai-director').addEventListener('click', () => {
+      const script = document.getElementById('script-input').value.trim();
+      if (!state.visualClips.length) { showToast('Aggiungi prima almeno una scena visiva.'); return; }
+
+      if (script) {
+        generateSubtitlesFromScript();
+        // Distribuzione pesata sulla lunghezza delle frasi
+        const sentences = script.split(/(?<=[.!?])\s+|\n+/).filter(Boolean);
+        if (sentences.length >= 2) {
+          const totalChars = sentences.reduce((a, s) => a + s.length, 0) || 1;
+          const n = state.visualClips.length;
+          let t = 0;
+          state.visualClips.forEach((v, i) => {
+            const sIdx = Math.min(sentences.length - 1, Math.floor((i / n) * sentences.length));
+            const share = (sentences[sIdx].length / totalChars) * (sentences.length / n);
+            const dur = i === n - 1 ? (state.baseDuration - t) : Math.max(1.2, state.baseDuration * Math.min(0.45, Math.max(0.08, share)));
+            v.start = t;
+            v.end = Math.min(state.baseDuration, t + dur);
+            t = v.end;
+          });
+          state.visualClips[n - 1].end = state.baseDuration;
+          renderSceneList(); renderTimelineBlocks(); renderFrameAt(state.currentTime);
+          document.getElementById('director-status').textContent = `✅ Sincronizzate ${n} scene e ${state.subtitles.length} sottotitoli in base al ritmo dello script!`;
+          showToast('🧠 Regista AI ha sincronizzato scene e sottotitoli!');
+          return;
+        }
+      }
+      distributeScenesEvenly();
+      document.getElementById('director-status').textContent = '✅ Scene sincronizzate equamente sulla durata audio.';
+      showToast('🧠 Scene sincronizzate!');
+    });
+
+    function renderSceneList() {
+      const list = document.getElementById('scene-list');
+      if (!state.visualClips.length) {
+        list.innerHTML = '<p class="muted-sm">Nessuna scena in timeline.</p>';
+        return;
+      }
+      list.innerHTML = '';
+      state.visualClips.forEach((v, idx) => {
+        const el = document.createElement('div');
+        el.className = 'clip-item';
+        el.innerHTML = `
+          <div class="clip-top">
+            <div class="clip-thumb">${v.thumbUrl ? `<img src="${v.thumbUrl}" alt="" />` : v.type}</div>
+            <div class="clip-meta">
+              <input type="text" value="${v.name.replace(/"/g, '&quot;')}" data-vn="${v.id}" />
+              <div class="clip-sub"><span>#${idx+1} ${v.type.toUpperCase()}</span><span>${fmtTime(v.start)} → ${fmtTime(v.end)}</span></div>
+            </div>
+            <div class="clip-controls">
+              <button type="button" class="btn btn-xs" data-vu="${idx}" ${idx===0?'disabled':''}>↑</button>
+              <button type="button" class="btn btn-xs" data-vd="${idx}" ${idx===state.visualClips.length-1?'disabled':''}>↓</button>
+              <button type="button" class="btn btn-xs btn-coral" data-vx="${v.id}">✕</button>
+            </div>
+          </div>
+          <div class="clip-controls">
+            <input type="number" step="0.2" value="${v.start.toFixed(1)}" data-vs="${idx}" style="width:58px;" title="Inizio (s)" />
+            <input type="number" step="0.2" value="${v.end.toFixed(1)}" data-ve="${idx}" style="width:58px;" title="Fine (s)" />
+            <select data-vm="${idx}">
+              <option value="auto" ${v.motion==='auto'?'selected':''}>Mov: Auto</option>
+              <option value="zoom-in" ${v.motion==='zoom-in'?'selected':''}>Zoom In</option>
+              <option value="zoom-out" ${v.motion==='zoom-out'?'selected':''}>Zoom Out</option>
+              <option value="pan-left" ${v.motion==='pan-left'?'selected':''}>Pan L</option>
+              <option value="pan-right" ${v.motion==='pan-right'?'selected':''}>Pan R</option>
+              <option value="static" ${v.motion==='static'?'selected':''}>Statico</option>
+            </select>
+            <select data-vt="${idx}">
+              <option value="auto" ${v.transition==='auto'?'selected':''}>Tr: Auto</option>
+              <option value="crossfade" ${v.transition==='crossfade'?'selected':''}>Crossfade</option>
+              <option value="slide-left" ${v.transition==='slide-left'?'selected':''}>Slide L</option>
+              <option value="slide-right" ${v.transition==='slide-right'?'selected':''}>Slide R</option>
+              <option value="fade-black" ${v.transition==='fade-black'?'selected':''}>Fade Black</option>
+              <option value="zoom-wipe" ${v.transition==='zoom-wipe'?'selected':''}>Zoom Wipe</option>
+              <option value="cut" ${v.transition==='cut'?'selected':''}>Cut</option>
+            </select>
+            <select data-vsfx="${idx}" title="Effetto Sonoro in entrata">
+              <option value="auto" ${v.sfx==='auto'?'selected':''}>SFX: Auto</option>
+              <option value="whoosh" ${v.sfx==='whoosh'?'selected':''}>Whoosh</option>
+              <option value="pop" ${v.sfx==='pop'?'selected':''}>Pop</option>
+              <option value="thud" ${v.sfx==='thud'?'selected':''}>Thud</option>
+              <option value="ding" ${v.sfx==='ding'?'selected':''}>Ding</option>
+              <option value="none" ${v.sfx==='none'?'selected':''}>Nessuno</option>
+            </select>
+          </div>
+        `;
+        el.querySelector(`[data-vn="${v.id}"]`).addEventListener('change', e => { v.name = e.target.value; renderTimelineBlocks(); });
+        el.querySelector(`[data-vs="${idx}"]`).addEventListener('change', e => { v.start = Math.max(0, parseFloat(e.target.value)||0); renderTimelineBlocks(); renderFrameAt(state.currentTime); });
+        el.querySelector(`[data-ve="${idx}"]`).addEventListener('change', e => { v.end = Math.max(v.start+0.3, parseFloat(e.target.value)||v.start+1); renderTimelineBlocks(); renderFrameAt(state.currentTime); });
+        el.querySelector(`[data-vm="${idx}"]`).addEventListener('change', e => { v.motion = e.target.value; });
+        el.querySelector(`[data-vt="${idx}"]`).addEventListener('change', e => { v.transition = e.target.value; renderTimelineBlocks(); });
+        el.querySelector(`[data-vsfx="${idx}"]`).addEventListener('change', e => { v.sfx = e.target.value; renderTimelineBlocks(); });
+        el.querySelector(`[data-vu="${idx}"]`).addEventListener('click', () => { [state.visualClips[idx-1], state.visualClips[idx]] = [state.visualClips[idx], state.visualClips[idx-1]]; distributeScenesEvenly(); });
+        el.querySelector(`[data-vd="${idx}"]`).addEventListener('click', () => { [state.visualClips[idx+1], state.visualClips[idx]] = [state.visualClips[idx], state.visualClips[idx+1]]; distributeScenesEvenly(); });
+        el.querySelector(`[data-vx="${v.id}"]`).addEventListener('click', () => { state.visualClips = state.visualClips.filter(x => x.id !== v.id); distributeScenesEvenly(); updateHeaderStats(); });
+        list.appendChild(el);
+      });
+    }
+
+    document.getElementById('global-trans').addEventListener('change', e => { state.globalTrans = e.target.value; renderTimelineBlocks(); });
+    document.getElementById('trans-dur').addEventListener('input', e => {
+      state.transDur = parseFloat(e.target.value);
+      document.getElementById('trans-dur-lbl').textContent = `${state.transDur.toFixed(2)}s`;
+    });
+
+    /* =======================================================================
+       SOTTOTITOLI DINAMICI WORD-BY-WORD (STILE TIKTOK / SHORTS)
+       ======================================================================= */
+    function generateSubtitlesFromScript() {
+      const text = document.getElementById('script-input').value.trim();
+      if (!text) { showToast('Incolla prima uno script nel tab Regista AI.'); return; }
+      const words = text.split(/\s+/).filter(Boolean);
+      const chunks = [];
+      for (let i = 0; i < words.length; i += 4) chunks.push(words.slice(i, i + 4).join(' '));
+      const durPerChunk = state.baseDuration / Math.max(1, chunks.length);
+      state.subtitles = chunks.map((txt, i) => ({
+        id: uid(), start: i * durPerChunk, end: (i + 1) * durPerChunk, text: txt
+      }));
+      renderSubtitlesList(); renderTimelineBlocks(); renderFrameAt(state.currentTime);
+    }
+
+    function renderSubtitlesList() {
+      const list = document.getElementById('sub-list');
+      if (!state.subtitles.length) {
+        list.innerHTML = '<p class="muted-sm">Nessun sottotitolo presente.</p>'; return;
+      }
+      list.innerHTML = '';
+      state.subtitles.forEach((s, i) => {
+        const row = document.createElement('div');
+        row.className = 'sub-row';
+        row.innerHTML = `
+          <input type="number" step="0.2" value="${s.start.toFixed(1)}" data-ss="${i}" />
+          <input type="number" step="0.2" value="${s.end.toFixed(1)}" data-se="${i}" />
+          <input type="text" value="${s.text.replace(/"/g,'&quot;')}" data-st="${i}" />
+          <button type="button" class="btn btn-xs btn-coral" data-sd="${i}">✕</button>
+        `;
+        row.querySelector(`[data-ss="${i}"]`).addEventListener('change', e => { s.start = parseFloat(e.target.value)||0; renderFrameAt(state.currentTime); });
+        row.querySelector(`[data-se="${i}"]`).addEventListener('change', e => { s.end = parseFloat(e.target.value)||s.start+2; renderFrameAt(state.currentTime); });
+        row.querySelector(`[data-st="${i}"]`).addEventListener('change', e => { s.text = e.target.value; renderFrameAt(state.currentTime); });
+        row.querySelector(`[data-sd="${i}"]`).addEventListener('click', () => { state.subtitles.splice(i,1); renderSubtitlesList(); renderFrameAt(state.currentTime); });
+        list.appendChild(row);
+      });
+    }
+
+    document.getElementById('btn-gen-subs').addEventListener('click', () => { generateSubtitlesFromScript(); showToast('💬 Sottotitoli dinamici generati!'); });
+    document.getElementById('sub-mode').addEventListener('change', e => { state.subMode = e.target.value; renderFrameAt(state.currentTime); });
+    document.getElementById('sub-pos-y').addEventListener('input', e => { state.subPosY = parseInt(e.target.value,10); renderFrameAt(state.currentTime); });
+    document.getElementById('sub-size').addEventListener('input', e => { state.subSize = parseInt(e.target.value,10); renderFrameAt(state.currentTime); });
+    document.getElementById('sub-upper').addEventListener('change', e => { state.subUpper = e.target.checked; renderFrameAt(state.currentTime); });
+    document.getElementById('btn-add-sub').addEventListener('click', () => {
+      state.subtitles.push({ id: uid(), start: state.currentTime, end: Math.min(state.totalDuration, state.currentTime + 3), text: 'Nuova frase...' });
+      renderSubtitlesList(); renderFrameAt(state.currentTime);
+    });
+
+    /* =======================================================================
+       BRAND KIT (localStorage + Watermark + Outro)
+       ======================================================================= */
+    function applyBrandToInputs() {
+      const b = state.brand;
+      document.getElementById('bk-name').value = b.name;
+      document.getElementById('bk-bg').value = b.bg;
+      document.getElementById('bk-accent').value = b.accent;
+      document.getElementById('bk-pos').value = b.pos;
+      document.getElementById('bk-neg').value = b.neg;
+      document.getElementById('bk-font').value = b.font;
+      document.getElementById('bk-wm-pos').value = b.wmPos;
+      document.getElementById('bk-wm-size').value = b.wmSize;
+      document.getElementById('bk-wm-opacity').value = b.wmOpacity;
+      document.getElementById('bk-outro-on').checked = !!b.outroOn;
+      document.getElementById('bk-outro-dur').value = b.outroDur;
+      document.getElementById('bk-outro-title').value = b.outroTitle;
+      document.getElementById('bk-outro-sub').value = b.outroSub;
+      updateHeaderStats();
+    }
+
+    function readBrandFromInputs() {
+      state.brand.name = document.getElementById('bk-name').value.trim() || 'Canale';
+      state.brand.bg = document.getElementById('bk-bg').value;
+      state.brand.accent = document.getElementById('bk-accent').value;
+      state.brand.pos = document.getElementById('bk-pos').value;
+      state.brand.neg = document.getElementById('bk-neg').value;
+      state.brand.font = document.getElementById('bk-font').value;
+      state.brand.wmPos = document.getElementById('bk-wm-pos').value;
+      state.brand.wmSize = parseInt(document.getElementById('bk-wm-size').value, 10);
+      state.brand.wmOpacity = parseInt(document.getElementById('bk-wm-opacity').value, 10);
+      state.brand.outroOn = document.getElementById('bk-outro-on').checked;
+      state.brand.outroDur = Math.max(2, parseFloat(document.getElementById('bk-outro-dur').value) || 4);
+      state.brand.outroTitle = document.getElementById('bk-outro-title').value;
+      state.brand.outroSub = document.getElementById('bk-outro-sub').value;
+      updateHeaderStats(); renderTimelineBlocks(); renderFrameAt(state.currentTime);
+    }
+
+    ['bk-name','bk-bg','bk-accent','bk-pos','bk-neg','bk-font','bk-wm-pos','bk-wm-size','bk-wm-opacity','bk-outro-on','bk-outro-dur','bk-outro-title','bk-outro-sub'].forEach(id => {
+      document.getElementById(id).addEventListener('change', readBrandFromInputs);
+      document.getElementById(id).addEventListener('input', readBrandFromInputs);
+    });
+
+    document.getElementById('btn-brand-preset-dark').addEventListener('click', () => { state.brand = { ...BRAND_DEFAULTS.dark }; applyBrandToInputs(); renderFrameAt(state.currentTime); showToast('Profilo Predefinito Dark applicato.'); });
+    document.getElementById('btn-brand-preset-comic').addEventListener('click', () => { state.brand = { ...BRAND_DEFAULTS.comic }; applyBrandToInputs(); renderFrameAt(state.currentTime); showToast('Profilo Fumetto Economia applicato.'); });
+
+    document.getElementById('input-wm-file').addEventListener('change', e => {
+      const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          state.watermarkImg = img; state.watermarkDataUrl = r.result;
+          document.getElementById('btn-rem-wm').style.display = 'inline-flex';
+          renderFrameAt(state.currentTime); showToast('Logo Watermark caricato!');
+        };
+        img.src = r.result;
+      };
+      r.readAsDataURL(f);
+    });
+    document.getElementById('btn-rem-wm').addEventListener('click', () => {
+      state.watermarkImg = null; state.watermarkDataUrl = null;
+      document.getElementById('btn-rem-wm').style.display = 'none';
+      renderFrameAt(state.currentTime);
+    });
+
+    document.getElementById('btn-save-bk').addEventListener('click', () => {
+      readBrandFromInputs();
+      localStorage.setItem('studio_ai_brandkit', JSON.stringify(state.brand));
+      showToast('💾 Brand Kit salvato in localStorage!');
+    });
+    document.getElementById('btn-export-bk').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state.brand, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'brand_kit.json'; a.click();
+    });
+    document.getElementById('input-import-bk').addEventListener('change', async e => {
+      const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
+      try {
+        state.brand = { ...BRAND_DEFAULTS.dark, ...JSON.parse(await f.text()) };
+        applyBrandToInputs(); renderFrameAt(state.currentTime); showToast('Brand Kit importato!');
+      } catch (_) { showToast('File JSON non valido.'); }
+    });
+
+    // Load saved brand kit on startup
+    try {
+      const saved = localStorage.getItem('studio_ai_brandkit');
+      if (saved) { state.brand = { ...BRAND_DEFAULTS.dark, ...JSON.parse(saved) }; applyBrandToInputs(); }
+    } catch (_) {}
+
+    /* =======================================================================
+       CREA SHORT 9:16 (60s) IN 1 CLIC
+       ======================================================================= */
+    document.getElementById('btn-make-short').addEventListener('click', () => {
+      setAspectRatio('9:16');
+      state.subMode = 'dynamic';
+      document.getElementById('sub-mode').value = 'dynamic';
+      state.currentTime = 0;
+      renderFrameAt(0);
+      showToast('⚡ Modalità Short 9:16 attiva con Sottotitoli Dinamici Word-by-Word! Pronto per esportare.');
+    });
+
+    /* =======================================================================
+       COMPOSITOR CANVAS HD (GRAFICI ANIMATI, KEN BURNS, TRANSIZIONI, SUB, WM)
+       ======================================================================= */
+    const AUTO_MOT = ['zoom-in', 'pan-right', 'zoom-out', 'pan-left'];
+    const AUTO_TR = ['crossfade', 'slide-left', 'zoom-wipe', 'fade-black', 'slide-right'];
+
+    function resolveTransition(clip, idx) {
+      if (clip.transition && clip.transition !== 'auto') return clip.transition;
+      if (state.globalTrans !== 'auto') return state.globalTrans;
+      return AUTO_TR[idx % AUTO_TR.length];
+    }
+
+    function drawAnimatedChart(c, d, localT, dur) {
+      const W = state.width, H = state.height;
+      const bg = c.createRadialGradient(W/2, H/2, 60, W/2, H/2, Math.max(W,H)*0.75);
+      bg.addColorStop(0, '#182238'); bg.addColorStop(1, state.brand.bg);
+      c.fillStyle = bg; c.fillRect(0, 0, W, H);
+
+      const p = easeOutCubic(Math.min(1, localT / Math.min(2.2, Math.max(0.8, dur * 0.65))));
+      c.save();
+      c.textAlign = 'center';
+      c.fillStyle = '#F8FAFC';
+      c.font = `900 ${Math.round(W * (state.aspect==='9:16'?0.055:0.036))}px ${state.brand.font}`;
+      c.fillText(d.title || '', W/2, H * 0.14);
+      if (d.subtitle) {
+        c.fillStyle = '#94A3B8';
+        c.font = `600 ${Math.round(W * (state.aspect==='9:16'?0.028:0.018))}px ${state.brand.font}`;
+        c.fillText(d.subtitle, W/2, H * 0.2);
+      }
+
+      if (d.chartType === 'card') {
+        const num = d.items?.[0]?.value ?? '';
+        c.fillStyle = d.color || state.brand.accent;
+        c.font = `900 ${Math.round(W * 0.1)}px ${state.brand.font}`;
+        c.fillText(`${num}${d.suffix || ''}`, W/2, H * 0.54);
+      } else if (d.chartType === 'counter') {
+        const target = d.items?.[0]?.value ?? 0;
+        const cur = (target * p).toFixed(target % 1 !== 0 ? 1 : 0).replace('.', ',');
+        c.fillStyle = d.color || state.brand.accent;
+        c.font = `900 ${Math.round(W * (state.aspect==='9:16'?0.18:0.13))}px ${state.brand.font}`;
+        c.fillText(`${cur}${d.suffix || ''}`, W/2, H * 0.55);
+      } else if (d.chartType === 'bar') {
+        const items = d.items || [];
+        const maxVal = Math.max(1, ...items.map(it => Math.abs(it.value)));
+        const areaX = W * 0.12, areaW = W * 0.76, baseY = H * 0.78, maxH = H * 0.44;
+        const step = areaW / Math.max(1, items.length);
+        const bw = step * 0.58;
+        c.strokeStyle = '#38496B'; c.lineWidth = 4;
+        c.beginPath(); c.moveTo(areaX, baseY); c.lineTo(areaX + areaW, baseY); c.stroke();
+
+        items.forEach((it, i) => {
+          const x = areaX + i * step + (step - bw) / 2;
+          const h = Math.max(6, (Math.abs(it.value) / maxVal) * maxH * p);
+          c.fillStyle = i === items.length - 1 ? (d.color || state.brand.pos) : state.brand.accent;
+          roundRect(c, x, baseY - h, bw, h, 10); c.fill();
+          c.fillStyle = '#F8FAFC';
+          c.font = `800 ${Math.round(W * 0.024)}px ${state.brand.font}`;
+          c.fillText(`${Math.round(it.value * p)}${d.suffix || ''}`, x + bw/2, baseY - h - 18);
+          c.fillStyle = '#CBD5E1';
+          c.font = `700 ${Math.round(W * 0.02)}px ${state.brand.font}`;
+          c.fillText(it.label || '', x + bw/2, baseY + 34);
+        });
+      } else if (d.chartType === 'line') {
+        const items = d.items || [];
+        const maxVal = Math.max(1, ...items.map(it => it.value));
+        const areaX = W * 0.14, areaW = W * 0.72, baseY = H * 0.76, maxH = H * 0.42;
+        c.strokeStyle = '#38496B'; c.lineWidth = 3;
+        c.beginPath(); c.moveTo(areaX, baseY); c.lineTo(areaX + areaW, baseY); c.stroke();
+
+        const pts = items.map((it, i) => ({
+          x: areaX + (i / Math.max(1, items.length - 1)) * areaW,
+          y: baseY - (it.value / maxVal) * maxH,
+          lbl: it.label, val: it.value
+        }));
+        c.strokeStyle = d.color || state.brand.pos;
+        c.lineWidth = 10; c.lineCap = 'round'; c.lineJoin = 'round';
+        c.beginPath();
+        const segs = (pts.length - 1) * p;
+        pts.forEach((pt, i) => {
+          if (i === 0) c.moveTo(pt.x, pt.y);
+          else if (i <= Math.floor(segs)) c.lineTo(pt.x, pt.y);
+          else if (i === Math.floor(segs) + 1) {
+            const f = segs - Math.floor(segs);
+            const prev = pts[i - 1];
+            c.lineTo(prev.x + (pt.x - prev.x) * f, prev.y + (pt.y - prev.y) * f);
+          }
+        });
+        c.stroke();
+        pts.forEach((pt, i) => {
+          if (i / Math.max(1, pts.length - 1) <= p + 0.02) {
+            c.fillStyle = state.brand.accent;
+            c.beginPath(); c.arc(pt.x, pt.y, 12, 0, Math.PI * 2); c.fill();
+            c.fillStyle = '#F8FAFC'; c.font = `800 ${Math.round(W*0.02)}px ${state.brand.font}`;
+            c.fillText(`${pt.val}${d.suffix||''}`, pt.x, pt.y - 24);
+            c.fillStyle = '#94A3B8'; c.font = `700 ${Math.round(W*0.017)}px ${state.brand.font}`;
+            c.fillText(pt.lbl || '', pt.x, baseY + 34);
+          }
+        });
+      }
+      c.restore();
+    }
+
+    function drawClip(c, clip, idx, localT, dur) {
+      const W = state.width, H = state.height;
+      if (clip.type === 'chart' || clip.type === 'card') {
+        drawAnimatedChart(c, clip.chartData, localT, dur); return;
+      }
+      const media = clip.type === 'image' ? clip.img : clip.videoEl;
+      if (!media) { c.fillStyle = state.brand.bg; c.fillRect(0, 0, W, H); return; }
+
+      if (clip.type === 'video' && media.readyState >= 2) {
+        const target = localT % Math.max(0.1, media.duration || 1);
+        if (Math.abs(media.currentTime - target) > 0.25) { try { media.currentTime = target; } catch (_) {} }
+      }
+      const mw = clip.type === 'image' ? media.naturalWidth : (media.videoWidth || 1280);
+      const mh = clip.type === 'image' ? media.naturalHeight : (media.videoHeight || 720);
+      if (!mw || !mh) return;
+
+      // Smart framing per 9:16 con sfondo sfocato elegante
+      if (Math.abs((mw/mh) - (W/H)) > 0.45) {
+        c.save(); c.filter = 'blur(26px) brightness(0.45)';
+        const bgS = Math.max(W/mw, H/mh) * 1.1;
+        c.drawImage(media, (W-mw*bgS)/2, (H-mh*bgS)/2, mw*bgS, mh*bgS);
+        c.restore();
+        const fgS = Math.min(W/mw, H/mh);
+        c.drawImage(media, (W-mw*fgS)/2, (H-mh*fgS)/2, mw*fgS, mh*fgS);
+        return;
+      }
+
+      const p = easeInOutQuad(Math.max(0, Math.min(1, localT / Math.max(0.1, dur))));
+      const mot = (clip.type === 'image' && clip.motion === 'auto') ? AUTO_MOT[idx % AUTO_MOT.length] : clip.motion;
+      let sc = 1, tx = 0;
+      if (mot === 'zoom-in') sc = 1 + 0.09 * p;
+      else if (mot === 'zoom-out') sc = 1.09 - 0.09 * p;
+      else if (mot === 'pan-right') { sc = 1.07; tx = -W*0.03 + W*0.06*p; }
+      else if (mot === 'pan-left') { sc = 1.07; tx = W*0.03 - W*0.06*p; }
+
+      const bs = Math.max(W/mw, H/mh);
+      const bw = mw*bs, bh = mh*bs;
+      c.save(); c.translate(W/2 + tx, H/2); c.scale(sc, sc);
+      c.drawImage(media, -bw/2, -bh/2, bw, bh);
+      c.restore();
+    }
+
+    function drawOutro(c, localT) {
+      const W = state.width, H = state.height;
+      c.fillStyle = state.brand.bg; c.fillRect(0, 0, W, H);
+      const k = easeOutCubic(Math.min(1, localT / 0.55));
+      c.save(); c.translate(W/2, H/2); c.scale(0.92 + 0.08*k, 0.92 + 0.08*k); c.globalAlpha = k;
+      c.textAlign = 'center'; c.fillStyle = state.brand.accent;
+      c.font = `900 ${Math.round(W*0.045)}px ${state.brand.font}`;
+      c.fillText(state.brand.outroTitle || 'Iscriviti', 0, -24);
+      c.fillStyle = '#F8FAFC';
+      c.font = `700 ${Math.round(W*0.022)}px ${state.brand.font}`;
+      c.fillText(state.brand.outroSub || '', 0, 40);
+      c.restore();
+    }
+
+    function drawWatermark(c) {
+      if (!state.watermarkImg) return;
+      const W = state.width, H = state.height;
+      const w = W * (state.brand.wmSize / 100);
+      const h = w * (state.watermarkImg.naturalHeight / state.watermarkImg.naturalWidth);
+      const pad = Math.round(W * 0.025);
+      let x = W - w - pad, y = pad;
+      if (state.brand.wmPos === 'tl') { x = pad; y = pad; }
+      else if (state.brand.wmPos === 'br') { x = W - w - pad; y = H - h - pad; }
+      else if (state.brand.wmPos === 'bl') { x = pad; y = H - h - pad; }
+      c.save(); c.globalAlpha = state.brand.wmOpacity / 100;
+      c.drawImage(state.watermarkImg, x, y, w, h);
+      c.restore();
+    }
+
+    function drawSubtitles(c, t) {
+      if (state.subMode === 'off' || !state.subtitles.length) return;
+      const sub = state.subtitles.find(s => t >= s.start && t <= s.end);
+      if (!sub || !sub.text) return;
+
+      const W = state.width, H = state.height;
+      const textStr = state.subUpper ? sub.text.toUpperCase() : sub.text;
+      const yBase = H * (state.subPosY / 100);
+      const scaleF = state.subSize / 100;
+
+      if (state.subMode === 'classic') {
+        const fs = Math.round(W * (state.aspect==='9:16'?0.042:0.027) * scaleF);
+        c.save(); c.font = `800 ${fs}px ${state.brand.font}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+        const bw = Math.min(W * 0.88, c.measureText(textStr).width + 48);
+        roundRect(c, (W-bw)/2, yBase - fs*0.9, bw, fs*1.8, 12);
+        c.fillStyle = 'rgba(11,15,25,0.85)'; c.fill();
+        c.fillStyle = '#F8FAFC'; c.fillText(textStr, W/2, yBase);
+        c.restore();
+      } else {
+        // Dinamico Word-by-Word stile TikTok/Shorts
+        const words = textStr.split(/\s+/).filter(Boolean);
+        const prog = (t - sub.start) / Math.max(0.1, sub.end - sub.start);
+        const activeIdx = Math.min(words.length - 1, Math.floor(prog * words.length));
+        const fs = Math.round(W * (state.aspect==='9:16'?0.068:0.042) * scaleF);
+
+        c.save();
+        c.font = `900 ${fs}px ${state.brand.font}`;
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        const widths = words.map(w => c.measureText(w).width);
+        const space = fs * 0.35;
+        const totalW = widths.reduce((a,b) => a+b, 0) + space * (words.length - 1);
+        let curX = W/2 - totalW/2;
+
+        words.forEach((w, i) => {
+          const cx = curX + widths[i]/2;
+          const isAct = i === activeIdx;
+          c.save();
+          c.translate(cx, yBase);
+          if (isAct) c.scale(1.14, 1.14);
+          c.lineWidth = Math.max(6, fs * 0.16);
+          c.strokeStyle = '#000000';
+          c.strokeText(w, 0, 0);
+          c.fillStyle = isAct ? state.brand.accent : '#FFFFFF';
+          c.fillText(w, 0, 0);
+          c.restore();
+          curX += widths[i] + space;
+        });
+        c.restore();
+      }
+    }
+
+    function renderFrameAt(t) {
+      const W = state.width, H = state.height;
+      ctx.fillStyle = state.brand.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      if (state.brand.outroOn && t >= state.baseDuration) {
+        drawOutro(ctx, t - state.baseDuration);
+        document.getElementById('scene-badge').textContent = 'Outro • Sigla Finale';
+      } else if (!state.visualClips.length) {
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = `700 ${Math.round(W*0.026)}px ${state.brand.font}`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('Carica i tuoi file oppure clicca "✨ Carica Demo Completa"', W/2, H/2);
+      } else {
+        let idx = state.visualClips.findIndex(v => t >= v.start && t < v.end);
+        if (idx === -1) idx = state.visualClips.length - 1;
+        const cur = state.visualClips[idx];
+        const prev = idx > 0 ? state.visualClips[idx - 1] : null;
+        const elapsed = t - cur.start;
+        const tr = resolveTransition(cur, idx);
+        const td = state.transDur;
+
+        if (prev && tr !== 'cut' && elapsed >= 0 && elapsed < td) {
+          const k = easeInOutQuad(elapsed / td);
+          if (tr === 'crossfade') {
+            drawClip(ctx, prev, idx-1, prev.end-prev.start, prev.end-prev.start);
+            ctx.save(); ctx.globalAlpha = k; drawClip(ctx, cur, idx, elapsed, cur.end-cur.start); ctx.restore();
+          } else if (tr === 'slide-left') {
+            ctx.save(); ctx.translate(-W*k, 0); drawClip(ctx, prev, idx-1, prev.end-prev.start, prev.end-prev.start); ctx.restore();
+            ctx.save(); ctx.translate(W*(1-k), 0); drawClip(ctx, cur, idx, elapsed, cur.end-cur.start); ctx.restore();
+          } else if (tr === 'slide-right') {
+            ctx.save(); ctx.translate(W*k, 0); drawClip(ctx, prev, idx-1, prev.end-prev.start, prev.end-prev.start); ctx.restore();
+            ctx.save(); ctx.translate(-W*(1-k), 0); drawClip(ctx, cur, idx, elapsed, cur.end-cur.start); ctx.restore();
+          } else if (tr === 'zoom-wipe') {
+            ctx.save(); ctx.translate(W/2,H/2); ctx.scale(1+0.15*k,1+0.15*k); ctx.translate(-W/2,-H/2); drawClip(ctx, prev, idx-1, prev.end-prev.start, prev.end-prev.start); ctx.restore();
+            ctx.save(); ctx.globalAlpha = k; ctx.translate(W/2,H/2); ctx.scale(1.12-0.12*k,1.12-0.12*k); ctx.translate(-W/2,-H/2); drawClip(ctx, cur, idx, elapsed, cur.end-cur.start); ctx.restore();
+          } else if (tr === 'fade-black') {
+            if (k < 0.5) { drawClip(ctx, prev, idx-1, prev.end-prev.start, prev.end-prev.start); ctx.fillStyle=`rgba(0,0,0,${k*2})`; ctx.fillRect(0,0,W,H); }
+            else { drawClip(ctx, cur, idx, elapsed, cur.end-cur.start); ctx.fillStyle=`rgba(0,0,0,${(1-k)*2})`; ctx.fillRect(0,0,W,H); }
+          }
+        } else {
+          drawClip(ctx, cur, idx, Math.max(0, elapsed), cur.end - cur.start);
+        }
+        document.getElementById('scene-badge').textContent = `Scena ${idx+1}/${state.visualClips.length} • ${cur.name.slice(0,24)}`;
+      }
+
+      drawWatermark(ctx);
+      drawSubtitles(ctx, t);
+      document.getElementById('timecode').textContent = `${fmtTime(t)} / ${fmtTime(state.totalDuration)}`;
+      document.getElementById('tl-playhead').style.left = `${state.totalDuration > 0 ? Math.min(100, (t/state.totalDuration)*100) : 0}%`;
+    }
+
+    /* =======================================================================
+       TIMELINE WAVEFORM & BLOCCHI
+       ======================================================================= */
+    function drawWaveform() {
+      const rect = waveCanvas.parentElement.getBoundingClientRect();
+      waveCanvas.width = Math.max(300, Math.floor(rect.width * 2));
+      waveCanvas.height = 104;
+      const W = waveCanvas.width, H = waveCanvas.height;
+      waveCtx.fillStyle = '#080C16'; waveCtx.fillRect(0, 0, W, H);
+      if (!state.masterBuffer) { waveCtx.fillStyle = '#243049'; waveCtx.fillRect(0, H/2-1, W, 2); return; }
+      const d = state.masterBuffer.getChannelData(0);
+      const step = Math.max(1, Math.floor(d.length / W));
+      waveCtx.fillStyle = state.brand.pos;
+      for (let x = 0; x < W; x += 2) {
+        let m = 0, s = x * step;
+        for (let i = 0; i < step && s+i < d.length; i += 4) if (Math.abs(d[s+i]) > m) m = Math.abs(d[s+i]);
+        const bh = Math.max(3, m * H * 0.88);
+        waveCtx.fillRect(x, (H - bh)/2, 1.5, bh);
+      }
+    }
+
+    function renderTimelineBlocks() {
+      const box = document.getElementById('tl-visuals');
+      box.innerHTML = '';
+      document.getElementById('tl-summary').textContent = `${state.visualClips.length} scene • ${state.subtitles.length} sottotitoli`;
+      const tot = Math.max(0.1, state.totalDuration);
+      state.visualClips.forEach((v, i) => {
+        const l = (v.start / tot) * 100, w = Math.max(1, ((v.end - v.start) / tot) * 100);
+        const div = document.createElement('div');
+        div.className = `tl-block t-${v.type}`;
+        div.style.left = `${l}%`; div.style.width = `${w}%`;
+        div.textContent = `${i+1}. ${v.name}`;
+        box.appendChild(div);
+        if (i > 0 && state.sfxEnabled && autoSfxForScene(v, i) !== 'none') {
+          const dot = document.createElement('div');
+          dot.className = 'tl-sfx-dot'; dot.style.left = `${l}%`; dot.textContent = '♪';
+          box.appendChild(dot);
+        }
+      });
+      if (state.brand.outroOn) {
+        const l = (state.baseDuration / tot) * 100;
+        const w = Math.max(1, ((state.brand.outroDur) / tot) * 100);
+        const o = document.createElement('div');
+        o.className = 'tl-block t-outro'; o.style.left = `${l}%`; o.style.width = `${w}%`; o.textContent = 'OUTRO';
+        box.appendChild(o);
+      }
+    }
+
+    const tlTracks = document.getElementById('tl-tracks');
+    let scrubbing = false;
+    function scrub(e) {
+      const r = tlTracks.getBoundingClientRect();
+      const x = e.touches ? e.touches[0].clientX : e.clientX;
+      seekTo(Math.max(0, Math.min(1, (x - r.left)/r.width)) * state.totalDuration);
+    }
+    tlTracks.addEventListener('mousedown', e => { scrubbing = true; scrub(e); });
+    window.addEventListener('mousemove', e => { if (scrubbing) scrub(e); });
+    window.addEventListener('mouseup', () => { scrubbing = false; });
+    window.addEventListener('resize', drawWaveform);
+
+    /* =======================================================================
+       PLAYBACK & LIVE CUT (TASTO 'N')
+       ======================================================================= */
+    function seekTo(sec) {
+      const was = state.isPlaying; stopPlayback();
+      state.currentTime = Math.max(0, Math.min(state.totalDuration, sec));
+      state.lastSfxIdx = -1;
+      renderFrameAt(state.currentTime);
+      if (was) startPlayback();
+    }
+
+    function startPlayback() {
+      if (state.isPlaying || state.isExporting) return;
+      stopClipPreview();
+      const ac = ensureAC();
+      state.isPlaying = true;
+      document.getElementById('btn-play').textContent = '⏸ Pausa';
+      if (state.currentTime >= state.totalDuration - 0.1) state.currentTime = 0;
+      state.playOffset = state.currentTime;
+      state.playStartAudioTime = ac.currentTime;
+
+      if (state.masterBuffer && state.playOffset < state.masterBuffer.duration) {
+        const vs = ac.createBufferSource(); vs.buffer = state.masterBuffer;
+        vs.connect(connectStudioChain(ac, ac.destination));
+        vs.start(0, state.playOffset); state.voiceSrc = vs;
+      }
+      if (state.bgmBuffer && state.bgmVol > 0) {
+        const ms = ac.createBufferSource(); ms.buffer = state.bgmBuffer; ms.loop = true;
+        const mg = ac.createGain();
+        mg.gain.value = state.bgmDucking && state.masterBuffer ? state.bgmVol * 0.55 : state.bgmVol;
+        ms.connect(mg); mg.connect(ac.destination);
+        ms.start(0, state.playOffset % state.bgmBuffer.duration); state.bgmSrc = ms;
+      }
+
+      function tick() {
+        if (!state.isPlaying) return;
+        state.currentTime = state.playOffset + (ac.currentTime - state.playStartAudioTime);
+        if (state.currentTime >= state.totalDuration) {
+          state.currentTime = state.totalDuration; renderFrameAt(state.currentTime); stopPlayback(); return;
+        }
+        // Trigger SFX in live preview
+        if (state.sfxEnabled) {
+          const idx = state.visualClips.findIndex(v => state.currentTime >= v.start && state.currentTime < v.end);
+          if (idx > 0 && idx !== state.lastSfxIdx && Math.abs(state.currentTime - state.visualClips[idx].start) < 0.2) {
+            state.lastSfxIdx = idx;
+            playSfxOnContext(ac, ac.destination, autoSfxForScene(state.visualClips[idx], idx), ac.currentTime, state.sfxVol);
+          }
+        }
+        renderFrameAt(state.currentTime);
+        state.rafId = requestAnimationFrame(tick);
+      }
+      state.rafId = requestAnimationFrame(tick);
+    }
+
+    function stopPlayback() {
+      state.isPlaying = false;
+      document.getElementById('btn-play').textContent = '▶ Play';
+      if (state.rafId) { cancelAnimationFrame(state.rafId); state.rafId = null; }
+      if (state.voiceSrc) { try { state.voiceSrc.stop(); } catch (_) {} state.voiceSrc = null; }
+      if (state.bgmSrc) { try { state.bgmSrc.stop(); } catch (_) {} state.bgmSrc = null; }
+    }
+
+    document.getElementById('btn-play').addEventListener('click', () => state.isPlaying ? stopPlayback() : startPlayback());
+    document.getElementById('btn-restart').addEventListener('click', () => seekTo(0));
+    function liveCut() {
+      if (state.visualClips.length < 2) return;
+      const idx = state.visualClips.findIndex(v => state.currentTime >= v.start && state.currentTime < v.end);
+      if (idx < 0 || idx >= state.visualClips.length - 1) return;
+      const cut = Math.max(state.visualClips[idx].start + 0.4, Math.min(state.visualClips[idx+1].end - 0.4, state.currentTime));
+      state.visualClips[idx].end = cut; state.visualClips[idx+1].start = cut;
+      renderSceneList(); renderTimelineBlocks(); renderFrameAt(state.currentTime);
+      showToast(`🎯 Cambio scena #${idx+2} impostato a ${fmtTime(cut)}`);
+    }
+    document.getElementById('btn-live-cut').addEventListener('click', liveCut);
+    window.addEventListener('keydown', e => {
+      if (['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)) return;
+      if (e.code === 'Space') { e.preventDefault(); state.isPlaying ? stopPlayback() : startPlayback(); }
+      else if (e.key === 'n' || e.key === 'N') { e.preventDefault(); liveCut(); }
+    });
+
+    /* =======================================================================
+       PULSANTE "✨ CARICA DEMO COMPLETA" (AUDIO + 4 SCENE MISTE + SUB + SFX)
+       ======================================================================= */
+    document.getElementById('btn-load-demo').addEventListener('click', () => {
+      stopPlayback();
+      const ac = ensureAC(), sr = ac.sampleRate;
+      const buf = ac.createBuffer(2, sr * 16, sr);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = buf.getChannelData(ch);
+        for (let i = 0; i < d.length; i++) {
+          const t = i / sr;
+          // Pause intenzionali da 1s per testare "Taglia Silenzi"!
+          if ((t > 3.2 && t < 4.3) || (t > 8.5 && t < 9.6)) { d[i] = 0; continue; }
+          const env = Math.min(1, t/0.1) * Math.min(1, (16-t)/0.2);
+          d[i] = (Math.sin(2*Math.PI*261.6*t)*0.12 + Math.sin(2*Math.PI*392*t)*0.06) * env;
+        }
+      }
+      state.audioClips = [{ id: uid(), name: 'Demo_Audio_Con_Silenzi.wav', rawBuffer: buf, buffer: buf, duration: buf.duration, scriptText: '', trimmedSec: 0, normalized: false }];
+
+      const img = new Image();
+      img.onload = () => {
+        state.visualClips = [
+          { id: uid(), type: 'image', name: 'Scena Illustrata AI', img, thumbUrl: makeThumb(img), start: 0, end: 4, motion: 'zoom-in', transition: 'crossfade', sfx: 'whoosh' },
+          { id: uid(), type: 'chart', name: 'Grafico a Barre Stipendi', chartData: { chartType: 'bar', title: 'Crescita Salari Reali 1990–Oggi', subtitle: 'Fonte: OCSE', suffix: '%', color: '#10B981', items: [{label:'Italia',value:1},{label:'Francia',value:28},{label:'Germania',value:33},{label:'OCSE',value:35}] }, thumbUrl: '', start: 4, end: 8, motion: 'static', transition: 'slide-left', sfx: 'pop' },
+          { id: uid(), type: 'chart', name: 'Grafico a Linee Trend', chartData: { chartType: 'line', title: 'Andamento Produttività Oraria', subtitle: 'Indice base 1990 = 100', suffix: '', color: '#F59E0B', items: [{label:'1990',value:100},{label:'2000',value:112},{label:'2010',value:118},{label:'Oggi',value:135}] }, thumbUrl: '', start: 8, end: 12, motion: 'static', transition: 'zoom-wipe', sfx: 'whoosh' },
+          { id: uid(), type: 'chart', name: 'Contatore Microimprese', chartData: { chartType: 'counter', title: 'Microimprese in Italia (<10 addetti)', subtitle: 'Dati ufficiali ISTAT', suffix: '%', color: '#EF4444', items: [{label:'',value:95}] }, thumbUrl: '', start: 12, end: 16, motion: 'static', transition: 'fade-black', sfx: 'ding' }
+        ];
+        document.getElementById('script-input').value =
+          'Benvenuto nello Studio Auto-Montatore AI versione due.\n' +
+          'Qui puoi animare grafici a barre in alta definizione.\n' +
+          'Puoi mostrare trend temporali con linee fluide e SFX.\n' +
+          'E creare Short verticali in un solo clic!';
+        generateSubtitlesFromScript();
+        renderAudioList(); rebuildMasterAudio(false);
+        renderSceneList(); renderTimelineBlocks(); renderFrameAt(0);
+        showToast('✨ Demo completa caricata! Premi Play o prova "Taglia Silenzi".');
+      };
+      img.src = makeProceduralImage('Studio Auto-Montatore AI v2.0');
+    });
+
+    /* =======================================================================
+       DOPPIO MOTORE EXPORT: FAST MP4 (WebCodecs) + STANDARD (MediaRecorder)
+       ======================================================================= */
+    async function startExport(maxSec) {
+      if (state.isExporting) return;
+      stopPlayback(); stopClipPreview();
+      const engine = document.getElementById('export-engine').value;
+      const targetDur = maxSec ? Math.min(maxSec, state.totalDuration) : state.totalDuration;
+      state.isExporting = true; state.exportAborted = false;
+
+      const wrap = document.getElementById('export-prog-wrap');
+      const fill = document.getElementById('export-fill');
+      const pctEl = document.getElementById('export-pct');
+      const etaEl = document.getElementById('export-eta');
+      const dlBtn = document.getElementById('btn-download-video');
+      const vidPrev = document.getElementById('export-video-preview');
+      const lbl = document.getElementById('export-status-lbl');
+
+      wrap.classList.add('show');
+      dlBtn.style.display = 'none';
+      vidPrev.style.display = 'none';
+      fill.style.width = '0%'; pctEl.textContent = '0%';
+
+      // Tenta Fast MP4 (WebCodecs + mp4-muxer) se selezionato
+      if (engine === 'fast' && 'VideoEncoder' in window) {
+        try {
+          lbl.textContent = '🚀 Fast MP4 Export (WebCodecs)...';
+          const { Muxer, ArrayBufferTarget } = await import('https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.mjs');
+          const fps = 30;
+          const totalFrames = Math.ceil(targetDur * fps);
+          const target = new ArrayBufferTarget();
+          const muxer = new Muxer({
+            target,
+            video: { codec: 'avc', width: state.width, height: state.height },
+            fastStart: 'in-memory'
+          });
+          const enc = new VideoEncoder({
+            output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+            error: e => { throw e; }
+          });
+          enc.configure({ codec: 'avc1.4d002a', width: state.width, height: state.height, bitrate: 6_000_000, framerate: fps });
+
+          const tStart = performance.now();
+          for (let f = 0; f < totalFrames; f++) {
+            if (state.exportAborted) break;
+            const t = f / fps;
+            renderFrameAt(t);
+            const vf = new VideoFrame(canvas, { timestamp: Math.round(t * 1_000_000) });
+            enc.encode(vf, { keyFrame: f % 60 === 0 });
+            vf.close();
+            if (f % 4 === 0) {
+              const pct = Math.round(((f + 1) / totalFrames) * 100);
+              fill.style.width = `${pct}%`; pctEl.textContent = `${pct}%`;
+              const elapsed = (performance.now() - tStart) / 1000;
+              const eta = Math.max(0, (elapsed / (f + 1)) * (totalFrames - f - 1));
+              etaEl.textContent = `ETA: ${eta.toFixed(0)}s • ${((f+1)/Math.max(0.1,elapsed)).toFixed(0)} fps`;
+              await new Promise(r => setTimeout(r, 0));
+            }
+          }
+          await enc.flush(); muxer.finalize();
+          const blob = new Blob([target.buffer], { type: 'video/mp4' });
+          finishExport(blob, 'mp4');
+          return;
+        } catch (err) {
+          console.warn('Fast MP4 fallback a Standard:', err);
+          showToast('Fast MP4 non disponibile su questo browser: passo automaticamente al motore Standard (audio incluso).');
+        }
+      }
+
+      // Motore Standard (MediaRecorder Real-Time con Voice + Studio FX + BGM + SFX!)
+      try {
+        lbl.textContent = '🎬 Standard Export (MediaRecorder)...';
+        const ac = ensureAC();
+        const dest = ac.createMediaStreamDestination();
+        let ev = null, em = null;
+
+        if (state.masterBuffer) {
+          ev = ac.createBufferSource(); ev.buffer = state.masterBuffer;
+          ev.connect(connectStudioChain(ac, dest));
+        } else {
+          const osc = ac.createOscillator(), g = ac.createGain(); g.gain.value = 0;
+          osc.connect(g); g.connect(dest); osc.start(); ev = osc;
+        }
+        if (state.bgmBuffer && state.bgmVol > 0) {
+          em = ac.createBufferSource(); em.buffer = state.bgmBuffer; em.loop = true;
+          const mg = ac.createGain(); mg.gain.value = state.bgmDucking && state.masterBuffer ? state.bgmVol*0.55 : state.bgmVol;
+          em.connect(mg); mg.connect(dest);
+        }
+        // Schedula tutti gli SFX sulla timeline di export
+        if (state.sfxEnabled) {
+          const base = ac.currentTime;
+          state.visualClips.forEach((v, i) => {
+            if (i > 0 && v.start < targetDur) {
+              playSfxOnContext(ac, dest, autoSfxForScene(v, i), base + v.start, state.sfxVol);
+            }
+          });
+        }
+
+        const mime = MediaRecorder.isTypeSupported('video/mp4') ? 'video/mp4'
+          : (MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus') ? 'video/webm;codecs=vp9,opus' : 'video/webm');
+        const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+        const vStream = canvas.captureStream(30);
+        const combined = new MediaStream([...vStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+        const rec = new MediaRecorder(combined, { mimeType: mime, videoBitsPerSecond: 6000000 });
+        const chunks = [];
+        state.mediaRecorder = rec;
+        rec.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+        rec.onstop = () => {
+          try { if (ev) ev.stop(); } catch (_) {}
+          try { if (em) em.stop(); } catch (_) {}
+          finishExport(new Blob(chunks, { type: mime }), ext);
+        };
+
+        const t0 = ac.currentTime;
+        renderFrameAt(0); rec.start(400);
+        if (state.masterBuffer && ev) ev.start(0, 0);
+        if (em) em.start(0, 0);
+
+        function loop() {
+          if (!state.isExporting || state.exportAborted) { if (rec.state !== 'inactive') rec.stop(); return; }
+          const t = ac.currentTime - t0;
+          if (t >= targetDur) { renderFrameAt(targetDur); if (rec.state !== 'inactive') rec.stop(); return; }
+          renderFrameAt(t);
+          const pct = Math.min(99, Math.round((t/targetDur)*100));
+          fill.style.width = `${pct}%`; pctEl.textContent = `${pct}%`;
+          etaEl.textContent = `ETA: ${Math.max(0, Math.ceil(targetDur - t))}s`;
+          requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+      } catch (err) {
+        state.isExporting = false;
+        showToast('Errore export: ' + err.message);
+      }
+
+      function finishExport(blob, ext) {
+        state.isExporting = false;
+        fill.style.width = '100%'; pctEl.textContent = '100%';
+        etaEl.textContent = 'Completato!';
+        lbl.textContent = '✅ Video pronto per il download!';
+        if (state.lastExportUrl) URL.revokeObjectURL(state.lastExportUrl);
+        const url = URL.createObjectURL(blob);
+        state.lastExportUrl = url;
+        const mb = (blob.size / (1024*1024)).toFixed(2);
+        dlBtn.href = url;
+        dlBtn.download = `studio_ai_${state.aspect.replace(':','x')}.${ext}`;
+        dlBtn.textContent = `⬇️ Scarica Video (${mb} MB • .${ext.toUpperCase()})`;
+        dlBtn.style.display = 'inline-flex';
+        vidPrev.src = url; vidPrev.style.display = 'block';
+        showToast(`✅ Esportazione completata (${mb} MB)!`);
+      }
+    }
+
+    document.getElementById('btn-export-10s').addEventListener('click', () => startExport(10));
+    document.getElementById('btn-export-full').addEventListener('click', () => startExport(null));
+    document.getElementById('btn-export-cancel').addEventListener('click', () => {
+      state.exportAborted = true;
+      if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') state.mediaRecorder.stop();
+    });
+
+    // Init
+    updateHeaderStats();
+    drawWaveform();
+    renderFrameAt(0);
+  });
+  </script>
+</body>
+</html>
